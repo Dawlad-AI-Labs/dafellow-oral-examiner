@@ -1,0 +1,25 @@
+/* Preflight is left out on purpose: the screens are laid out with explicit utility classes and rely on a plain box model. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Keep the same box model and leave everything else to the classes. */
+@layer base {
+*, ::before, ::after { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: #FAF9F5; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+input, textarea { font: inherit; color: inherit; }
+}
+
+/* Ink: examiner marks draw themselves in like a hand; notes are written left to right. */
+.ink-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ink-draw 620ms cubic-bezier(.45,.05,.35,1) forwards; }
+@keyframes ink-draw { to { stroke-dashoffset: 0; } }
+.ink-write { clip-path: inset(-20% 100% -20% 0); animation: ink-write 700ms 180ms steps(18, end) forwards; }
+@keyframes ink-write { to { clip-path: inset(-20% -5% -20% 0); } }
+.ink-sweep { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: ink-sweep 420ms ease-out forwards; }
+@keyframes ink-sweep { to { transform: scaleX(1); } }
+.ink-pop { transform: scale(0); animation: ink-pop 260ms cubic-bezier(.3,1.4,.5,1) forwards; }
+@keyframes ink-pop { to { transform: scale(1); } }
+.cursor-glide { transition: left 520ms cubic-bezier(.3,.7,.2,1), top 520ms cubic-bezier(.3,.7,.2,1), opacity 300ms; }
+@media (prefers-reduced-motion: reduce) { .ink-draw, .ink-write, .ink-sweep, .ink-pop { animation-duration: 1ms; animation-delay: 0ms; } .cursor-glide { transition: none; } }

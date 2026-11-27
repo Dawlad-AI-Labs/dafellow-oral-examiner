@@ -1,0 +1,24 @@
+{
+  "title": "Defend your unit economics",
+  "defend": "Their deck on a subscription business, and the numbers behind it",
+  "lengthMin": 8,
+  "outcomes": [
+    { "id": "margin", "label": "They can say what is left of each bag after its own costs", "short": "What is left per bag" },
+    { "id": "lifetime", "label": "They understand how churn turns a monthly margin into a customer lifetime value", "short": "Churn and lifetime value" },
+    { "id": "reasoning", "label": "They can reason it through when one assumption changes", "short": "Reasoning when something changes" }
+  ],
+  "howToAsk": [
+    "One question at a time, then listen",
+    "Friendly first, then the numbers",
+    "Change one assumption and let them reason it out",
+    "After two tries, a small hint, then move on"
+  ],
+  "leaveAlone": ["Missing jargon, if the idea is right"],
+  "examples": [],
+  "questions": [
+    { "title": "What is left per bag", "intent": "Ask what is left of an $18 bag after green coffee, roasting, shipping and payment fees, and where each number comes from.", "outcomeId": "margin", "page": 4 },
+    { "title": "What churn does", "intent": "Ask how 6% monthly churn becomes a customer lifetime, and what the lifetime is worth per customer.", "outcomeId": "lifetime", "page": 5 },
+    { "title": "What it costs to win one", "intent": "Ask where the $60 comes from and whether the 11-month payback is believable at that churn.", "outcomeId": "lifetime", "page": 6 },
+    { "title": "If shipping rises", "intent": "Change one assumption (shipping rises to $5.00 a bag) and let them recompute what is left per bag and the break-even.", "outcomeId": "reasoning", "page": 8 }
+  ]
+}

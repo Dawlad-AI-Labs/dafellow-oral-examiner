@@ -1,0 +1,22 @@
+node_modules
+dist
+*.tsbuildinfo
+
+# Keys and runtime data stay on your machine.
+.env
+.env.*
+!.env.example
+.local/
+
+# Voices of real people: never commit recordings.
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.webm
+*.ogg
+*.flac
+*.aac
+*.aiff
+*.opus
+.DS_Store

@@ -1,0 +1,175 @@
+![DaFellow Oral Examiner — Research preview](docs/assets/banner.png)
+
+# DaFellow Oral Examiner
+
+An open-source reference implementation of real-time, document-grounded AI oral examination and tutoring.
+
+**Status: Research preview.** It shows how to build the engine. It has not been validated for teaching, assessment or grading, and it is not production ready. See [Limits and known failures](#limits-and-known-failures).
+
+The banner shows the original prototype with demonstration identities. This extraction ships the synthetic Northwind Roasters deck described below.
+
+[Quickstart](#quickstart) · [Architecture](#architecture) · [Checks](#checks) · [Limits](#limits-and-known-failures) · [Release procedure](docs/RELEASING.md)
+
+## Who this helps
+
+Applied-AI engineers who want to see, in running code, how to build a live voice agent that works on a **specific document** rather than on a chat transcript:
+
+- a speech-to-speech examiner that talks about the student's own PDF and **points at, circles and underlines the exact words or numbers** it is talking about, in sync with its speech;
+- a **shared board** the examiner draws on, and the student's own **ink** on the slides and the board, read back by a vision model only when needed;
+- a **timestamped ledger** of everything said, shown and drawn, kept apart from the model's memory;
+- an **evidence-linked evaluation** (per outcome: independent, partial or not shown, with moments and quotes) that a person approves. Nothing counts until they do;
+- **testing tools**: a synthetic student that answers by voice, scripted fake-microphone runs, and an offline probe for the document engine.
+
+## What is in it
+
+| Piece | Where | Needs a key? |
+|---|---|---|
+| Document engine: pdf.js text layer to stable block ids, and "what the examiner names" to a box on the page | `src/engine/targets.ts`, `pdfmap.ts`, `document.ts` | no |
+| Instruction composition from an Activity record | `src/engine/instructions.ts`, `activityJson.ts` | no |
+| Pen director: decides what the student should be looking at, from the examiner's words as they stream | `src/engine/director.ts`, `penPlan.ts`, `tools.ts` | helper model |
+| Voice adapters behind one interface: OpenAI Realtime, OpenAI GPT-Live, Phonic | `src/engine/voice/`, `server/` | voice key |
+| Ink, shared board, stage | `src/ui/`, `src/engine/ink.ts`, `board.ts` | no |
+| Call store, ledger, recorder, session log | `src/engine/call.ts`, `session.ts`, `recorder.ts`, `sessionlog.ts` | no |
+| Evaluation and question planning | `src/engine/evaluate.ts`, `evaluationInput.ts` | helper model |
+| Sessions timeline viewer (transcript, marks, decisions beside the audio) | `#/sessions` | no |
+| Synthetic student, fake-microphone runs | `src/dev/studentSim.ts`, `tools/` | voice and helper keys |
+
+## Quickstart
+
+You need Node 22.18 or newer and Chrome.
+
+```sh
+git clone https://github.com/Dawlad-AI-Labs/dafellow-oral-examiner.git
+cd dafellow-oral-examiner
+npm ci
+cp .env.example .env.local     # then put your key(s) in .env.local
+npm run dev                    # http://localhost:5310
+```
+
+Open <http://localhost:5310>. The launcher lets you pick a PDF (or use the bundled sample deck), edit the Activity JSON, choose a voice and start a journey. Allow the microphone, and **wear headphones** so the examiner does not hear itself.
+
+### Keys
+
+Put these in `.env.local` (git-ignored). They are read by the local server only; the browser never sees them.
+
+| You want | You need |
+|---|---|
+| Any spoken journey with the OpenAI voices (Realtime, GPT-Live) | `OPENAI_API_KEY` |
+| The Phonic voice | `PHONIC_API_KEY` **and** `OPENAI_API_KEY` (the pen director, note-taker and evaluator are OpenAI helper calls) |
+| Pen director, note-taker, evaluation, question planning | `OPENAI_API_KEY` (or `OPENROUTER_API_KEY` with `EXAMINER_HELPER_PROVIDER=openrouter`) |
+| Synthetic student (`?sim=`) | `OPENAI_API_KEY` (reply and speech); `&tts=phonic` uses Phonic for the speech |
+| Document engine, ink, board, sessions viewer, all tests | nothing |
+
+Model ids in `.env.example` are defaults that may need changing for your account.
+
+### The journeys
+
+| Route | What happens |
+|---|---|
+| `#/student/call` | The student's call: the examiner and the student's pen on the shared document. |
+| `#/prof/exam` | The professor sits the exam as a student would, with the shared board. |
+| `#/prof/teach` | The professor teaches the examiner by talking; a note-taker writes the activity's notes live. |
+| `#/prof/review` | The evaluation with moments, quotes, audio and the professor's agree/change/approve. |
+| `#/sessions` | Every call kept on this machine, as a timeline beside its audio. |
+
+## Checks
+
+### Offline: free, no key, no network
+
+```sh
+npm run typecheck
+npm run build
+npm test                     # 60+ tests, at most 2 at a time
+npm run probe                # resolves targets on the sample deck, same code the app uses
+node tools/probe-offline.mjs my.pdf '$5.48' 'Card fees $0.82' 4.1     # try your own deck
+```
+
+With the dev server running, `#/dev/doc`, `#/dev/ink` and `#/dev/board` show the document map, the examiner's ink and the board drawn through the real tools, with no voice.
+
+The tests cover: target resolution on the real sample PDF, instruction composition, the pen director's parsing and trigger rules, speech-synced reveals, ledger and evaluation input building, the Activity JSON, the sample-deck generator, JSON parsing and key scrubbing on the server, and the Host/Origin guard.
+
+### Paid: needs a key and talks to a provider
+
+Every one of these starts a real call and costs money. Run them deliberately.
+
+```sh
+# a call you drive yourself: launcher, then "Sit it as the student"
+# a call a synthetic student drives:      #/prof/exam?sim=shaky   (also strong, offtopic)
+tools/make-student-audio.sh                                   # scripted student audio (macOS say)
+AUDIO=.local/audio/student.wav node tools/shot.mjs '/student/call' 60 .local/call.png
+FAKE_AUDIO=.local/audio/student.wav node tools/call-trial.mjs '/student/call' 150
+node tools/probe.mjs '/dev/voice?voice=realtime' '#probe' 60000     # one typed turn, prints what was drawn
+```
+
+The headless tools need Chrome (`CHROME_PATH=/path/to/chromium` if it is not installed as Google Chrome).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    MIC[Microphone] --> VA[Voice adapter<br/>Realtime / GPT-Live / Phonic]
+    VA --> SPK[Speaker]
+    VA -- speech text, ahead of the audio --> DIR[Pen director]
+    DIR --> TOOLS[Tools: show, point, circle,<br/>underline, board]
+    VA -- judgement tools --> TOOLS
+    TOOLS --> DOC[Document engine<br/>text map and targets]
+    TOOLS --> CALL[Call store and ledger]
+    CALL --> UI[Stage, ink, board]
+    UI -- student's ink --> CALL
+    CALL --> REC[Recorder and session log]
+    CALL --> EVAL[Evaluation]
+  end
+  subgraph Server["Local server (loopback only)"]
+    API["/api/respond, /api/live/session,<br/>/api/realtime/secret, /api/speech"]
+    RELAY["/api/phonic/ws relay"]
+    LOGS[".local/voice-sessions"]
+  end
+  VA -- SDP offer / socket --> API
+  VA -- frames --> RELAY
+  DIR -- helper call --> API
+  EVAL -- helper call --> API
+  REC --> LOGS
+  API --> OAI[OpenAI]
+  RELAY --> PH[Phonic]
+```
+
+The server is the only place keys exist. The long version, including why the screen does not depend on the voice's own tool calls, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Repository layout
+
+```
+src/engine/      the engine (call, session, tools, director, document, instructions, evaluation, ink, board, voice/)
+src/ui/          stage, ink layer, shared board, device media helpers
+src/screens/     launcher, the call and review journeys, sessions viewer
+src/dev/         probes, synthetic student and its personas
+server/          one loopback process: Vite in dev, the API, the Phonic relay, session logs
+tools/           sample-deck generator, offline probe, headless Chrome runs
+test/            offline tests (node:test; type stripping, no build step)
+examples/        a sample Activity JSON
+public/samples/  the synthetic sample deck (generated by tools/make-sample-deck.mjs)
+docs/            ARCHITECTURE.md
+```
+
+The sample deck, "Northwind Roasters", is invented. It is eight slides on the unit economics of a made-up coffee subscription, with a real text layer, generated by `npm run sample-deck`.
+
+## Limits and known failures
+
+Read these before relying on anything here.
+
+- **Not validated.** There is no evidence that this is a fair, reliable or useful way to assess students. The evaluation is a draft for a person; the examiner never gives marks. Do not use it for grades without your own validation and policy.
+- **Live voice was not exercised in this release.** The extraction was checked with offline tests and a headless browser only. The three voice adapters and the Phonic relay come from a private prototype where they were run against the live APIs in autumn 2026, but they were not re-run after extraction. Provider APIs and model ids change; expect to adjust `server/openai.mjs`, `src/engine/voice/` and the model ids in `.env.example`.
+- **Voice models skip drawing.** In real spoken runs both OpenAI voices asked good questions and drew nothing. That is why a separate pen director drives the screen. It costs a helper call per examiner utterance and adds about 2 to 3 seconds before a mark appears (prototype measurement).
+- **Targets must exist as text.** The document engine reads the PDF text layer. Scans and image-only slides cannot be pointed at.
+- **Transcription invents words from silence and noise.** Lines with no readable letters or digits are dropped; some junk still gets through.
+- **Echo.** On laptop speakers the Phonic voice is played through a local loopback peer connection so Chrome cancels echo. The OpenAI voices rely on the browser's own cancellation. Wear headphones.
+- **A closed tab loses its audio.** The ledger and log lines are flushed on page hide; the recording is not.
+- **One participant, one browser.** No accounts, no hosted storage, no multi-user rooms. State lives in `localStorage`, IndexedDB and `.local/` on your machine.
+- **Privacy.** Session logs and recordings contain voices and are written under `.local/voice-sessions/` (git-ignored). The page loads fonts from Google Fonts. Calls go to OpenAI and/or Phonic under their terms.
+- **Security.** The server binds to loopback and refuses requests whose Host or Origin is not itself, so another website cannot spend your keys. It has no authentication; do not expose it to a network.
+- **Hot reload can end a call.** Editing source during a call can reload the page.
+- **UI.** The screens are fixed-pixel and desktop-only, tuned for a roughly 1440 by 900 window.
+
+## Licence
+
+MIT. Copyright (c) 2026 Aly Solamon. See [LICENSE](LICENSE).
