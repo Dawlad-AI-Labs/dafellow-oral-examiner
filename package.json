@@ -16,7 +16,9 @@
     "typecheck": "tsc -b --noEmit",
     "test": "node --test --test-concurrency=2 \"test/*.test.ts\"",
     "probe": "node tools/probe-offline.mjs",
-    "sample-deck": "node tools/make-sample-deck.mjs"
+    "sample-deck": "node tools/make-sample-deck.mjs",
+    "eval:decks": "node tools/make-eval-decks.mjs",
+    "eval:resolver": "node tools/eval-resolver.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",

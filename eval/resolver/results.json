@@ -1,0 +1,1191 @@
+{
+ "generated": "2026-11-27T19:15:54.390Z",
+ "targets": 110,
+ "withAnswer": 97,
+ "methods": {
+  "resolver": {
+   "on the words": 91,
+   "too big": 2,
+   "wrong place": 3,
+   "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "plain match": {
+   "on the words": 51,
+   "too big": 17,
+   "wrong place": 9,
+   "refused": 20,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without cut-out": {
+   "on the words": 71,
+   "too big": 22,
+   "wrong place": 3,
+   "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without rows": {
+   "on the words": 83,
+   "too big": 2,
+   "wrong place": 3,
+   "refused": 9,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without loose match": {
+   "on the words": 91,
+   "too big": 0,
+   "wrong place": 3,
+   "refused": 3,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without current page first": {
+   "on the words": 85,
+   "too big": 2,
+   "wrong place": 9,
+   "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without normalising text": {
+   "on the words": 90,
+   "too big": 3,
+   "wrong place": 3,
+   "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  }
+ },
+ "byKind": {
+  "resolver": {
+   "whole block": {
+    "on the words": 23,
+    "n": 23
+   },
+   "figure": {
+    "on the words": 22,
+    "n": 22
+   },
+   "words inside a line": {
+    "on the words": 16,
+    "n": 16
+   },
+   "repeated phrase": {
+    "on the words": 5,
+    "n": 5
+   },
+   "table row": {
+    "on the words": 8,
+    "n": 8
+   },
+   "on another page": {
+    "on the words": 6,
+    "n": 6
+   },
+   "copied differently": {
+    "on the words": 11,
+    "too big": 2,
+    "n": 13
+   },
+   "not in the document": {
+    "refused (right)": 7,
+    "n": 7
+   },
+   "near miss": {
+    "refused (right)": 6,
+    "n": 6
+   },
+   "runs onto the next line": {
+    "refused": 1,
+    "n": 1
+   },
+   "same value twice on the page": {
+    "wrong place": 1,
+    "n": 1
+   },
+   "one short number": {
+    "wrong place": 2,
+    "n": 2
+   }
+  },
+  "plain match": {
+   "whole block": {
+    "on the words": 23,
+    "n": 23
+   },
+   "figure": {
+    "on the words": 17,
+    "too big": 3,
+    "wrong place": 2,
+    "n": 22
+   },
+   "words inside a line": {
+    "too big": 11,
+    "on the words": 5,
+    "n": 16
+   },
+   "repeated phrase": {
+    "on the words": 1,
+    "wrong place": 4,
+    "n": 5
+   },
+   "table row": {
+    "refused": 8,
+    "n": 8
+   },
+   "on another page": {
+    "on the words": 4,
+    "too big": 2,
+    "n": 6
+   },
+   "copied differently": {
+    "refused": 11,
+    "on the words": 1,
+    "too big": 1,
+    "n": 13
+   },
+   "not in the document": {
+    "refused (right)": 7,
+    "n": 7
+   },
+   "near miss": {
+    "refused (right)": 6,
+    "n": 6
+   },
+   "runs onto the next line": {
+    "refused": 1,
+    "n": 1
+   },
+   "same value twice on the page": {
+    "wrong place": 1,
+    "n": 1
+   },
+   "one short number": {
+    "wrong place": 2,
+    "n": 2
+   }
+  }
+ },
+ "scan": {
+  "n": 10,
+  "refused": 10,
+  "blocks": 0
+ },
+ "perTarget": [
+  {
+   "id": "t001",
+   "doc": "harbourline-slides",
+   "say": "Harbourline Bikes",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Harbourline Bikes",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t002",
+   "doc": "harbourline-slides",
+   "say": "Pricing review for the 2027 season",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Pricing review for the 2027 season",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t003",
+   "doc": "harbourline-slides",
+   "say": "$96.00",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$96.00",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t004",
+   "doc": "harbourline-slides",
+   "say": "Annual pass",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Annual pass",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t005",
+   "doc": "harbourline-slides",
+   "say": "Monthly pass",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Monthly pass",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t006",
+   "doc": "harbourline-slides",
+   "say": "$12.50",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$12.50",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t007",
+   "doc": "harbourline-slides",
+   "say": "$3.25",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$3.25",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t008",
+   "doc": "harbourline-slides",
+   "say": "Student annual pass",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Student annual pass",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t009",
+   "doc": "harbourline-slides",
+   "say": "$64.00",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$64.00",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t010",
+   "doc": "harbourline-slides",
+   "say": "13% sales tax",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "13% sales tax",
+   "plain match": "too big"
+  },
+  {
+   "id": "t011",
+   "doc": "harbourline-slides",
+   "say": "Station rebalancing",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Station rebalancing",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t012",
+   "doc": "harbourline-slides",
+   "say": "$0.41",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$0.41",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t013",
+   "doc": "harbourline-slides",
+   "say": "$0.58",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$0.58",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t014",
+   "doc": "harbourline-slides",
+   "say": "Insurance",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Insurance",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t015",
+   "doc": "harbourline-slides",
+   "say": "$0.22",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$0.22",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t016",
+   "doc": "harbourline-slides",
+   "say": "$0.19",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$0.19",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t017",
+   "doc": "harbourline-slides",
+   "say": "Total cost per ride",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Total cost per ride",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t018",
+   "doc": "harbourline-slides",
+   "say": "$1.40",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$1.40",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t019",
+   "doc": "harbourline-slides",
+   "say": "Cost per ride",
+   "kind": "repeated phrase",
+   "resolver": "on the words",
+   "marked": "Cost per ride",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t020",
+   "doc": "harbourline-slides",
+   "say": "cost per ride",
+   "kind": "repeated phrase",
+   "resolver": "on the words",
+   "marked": "cost per ride",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t021",
+   "doc": "harbourline-slides",
+   "say": "Cost per ride",
+   "kind": "repeated phrase",
+   "resolver": "on the words",
+   "marked": "Cost per ride",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t022",
+   "doc": "harbourline-slides",
+   "say": "74 times a year",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "74 times a year",
+   "plain match": "too big"
+  },
+  {
+   "id": "t023",
+   "doc": "harbourline-slides",
+   "say": "9 times a month",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "9 times a month",
+   "plain match": "too big"
+  },
+  {
+   "id": "t024",
+   "doc": "harbourline-slides",
+   "say": "$1.30",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$1.30",
+   "plain match": "too big"
+  },
+  {
+   "id": "t025",
+   "doc": "harbourline-slides",
+   "say": "raise the annual pass to $108.00",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "raise the annual pass to $108.00",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t026",
+   "doc": "harbourline-slides",
+   "say": "cap rides at 60 per year",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "cap rides at 60 per year",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t027",
+   "doc": "harbourline-slides",
+   "say": "charge $0.25 per ride after 50 rides",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "charge $0.25 per ride after 50 rides",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t028",
+   "doc": "harbourline-slides",
+   "say": "Break-even at 18,500 members",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t029",
+   "doc": "harbourline-slides",
+   "say": "14,200 members",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "14,200 members",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t030",
+   "doc": "harbourline-slides",
+   "say": "$1.18",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$1.18",
+   "plain match": "too big"
+  },
+  {
+   "id": "t031",
+   "doc": "harbourline-slides",
+   "say": "$0.10",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$0.10",
+   "plain match": "too big"
+  },
+  {
+   "id": "t032",
+   "doc": "harbourline-slides",
+   "say": "Station rebalancing $0.41",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Station rebalancing $0.41",
+   "plain match": "refused"
+  },
+  {
+   "id": "t033",
+   "doc": "harbourline-slides",
+   "say": "Insurance $0.22",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Insurance $0.22",
+   "plain match": "refused"
+  },
+  {
+   "id": "t034",
+   "doc": "harbourline-slides",
+   "say": "Single ride $3.25",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Single ride $3.25",
+   "plain match": "refused"
+  },
+  {
+   "id": "t035",
+   "doc": "harbourline-slides",
+   "say": "Total cost per ride $1.40",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Total cost per ride $1.40",
+   "plain match": "refused"
+  },
+  {
+   "id": "t036",
+   "doc": "harbourline-slides",
+   "say": "$1.40",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "$1.40",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t037",
+   "doc": "harbourline-slides",
+   "say": "$96.00",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "$96.00",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t038",
+   "doc": "harbourline-slides",
+   "say": "14,200 members",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "14,200 members",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t039",
+   "doc": "harbourline-slides",
+   "say": "Break-even at 18,500 members",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t040",
+   "doc": "harbourline-slides",
+   "say": "station rebalancing",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Station rebalancing",
+   "plain match": "refused"
+  },
+  {
+   "id": "t041",
+   "doc": "harbourline-slides",
+   "say": "BREAK-EVEN AT 18,500 MEMBERS",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
+   "plain match": "refused"
+  },
+  {
+   "id": "t042",
+   "doc": "harbourline-slides",
+   "say": "Break–even at 18,500 members",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
+   "plain match": "refused"
+  },
+  {
+   "id": "t043",
+   "doc": "harbourline-slides",
+   "say": "Break even at 18,500 members",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
+   "plain match": "refused"
+  },
+  {
+   "id": "t044",
+   "doc": "harbourline-slides",
+   "say": "$ 0.41",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "$0.41",
+   "plain match": "refused"
+  },
+  {
+   "id": "t045",
+   "doc": "harbourline-slides",
+   "say": "0.41",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "$0.41",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t046",
+   "doc": "harbourline-slides",
+   "say": "Payment Fees",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Payment fees",
+   "plain match": "refused"
+  },
+  {
+   "id": "t047",
+   "doc": "harbourline-slides",
+   "say": "13 % sales tax",
+   "kind": "copied differently",
+   "resolver": "too big",
+   "marked": "Prices include the 13% sales tax.",
+   "plain match": "refused"
+  },
+  {
+   "id": "t048",
+   "doc": "harbourline-slides",
+   "say": "$5.48",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t049",
+   "doc": "harbourline-slides",
+   "say": "Day pass",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t050",
+   "doc": "harbourline-slides",
+   "say": "$0.14",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t051",
+   "doc": "harbourline-slides",
+   "say": "Break-even at 18,000 members",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t052",
+   "doc": "harbourline-slides",
+   "say": "$1.41",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t053",
+   "doc": "harbourline-slides",
+   "say": "Option D",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t054",
+   "doc": "reading-groups-report",
+   "say": "Reading groups in first-year statistics",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Reading groups in first-year statistics",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t055",
+   "doc": "reading-groups-report",
+   "say": "Why we tried it",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Why we tried it",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t056",
+   "doc": "reading-groups-report",
+   "say": "212 students",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "212 students",
+   "plain match": "too big"
+  },
+  {
+   "id": "t057",
+   "doc": "reading-groups-report",
+   "say": "148 joined at least one group",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "148 joined at least one group",
+   "plain match": "too big"
+  },
+  {
+   "id": "t058",
+   "doc": "reading-groups-report",
+   "say": "50 minutes",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "50 minutes",
+   "plain match": "too big"
+  },
+  {
+   "id": "t059",
+   "doc": "reading-groups-report",
+   "say": "12–15 minutes",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "12–15 minutes",
+   "plain match": "too big"
+  },
+  {
+   "id": "t060",
+   "doc": "reading-groups-report",
+   "say": "The first efficient habit",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "The first efficient habit",
+   "plain match": "too big"
+  },
+  {
+   "id": "t061",
+   "doc": "reading-groups-report",
+   "say": "“muddiest point”",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "“muddiest point”",
+   "plain match": "too big"
+  },
+  {
+   "id": "t062",
+   "doc": "reading-groups-report",
+   "say": "What changed",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "What changed",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t063",
+   "doc": "reading-groups-report",
+   "say": "Median quiz scores rose from 61% to 68%",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "Median quiz scores rose from 61% to 68%",
+   "plain match": "too big"
+  },
+  {
+   "id": "t064",
+   "doc": "reading-groups-report",
+   "say": "71% of the starting groups",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "71% of the starting groups",
+   "plain match": "too big"
+  },
+  {
+   "id": "t065",
+   "doc": "reading-groups-report",
+   "say": "Scores are from the department’s own quizzes",
+   "kind": "words inside a line",
+   "resolver": "on the words",
+   "marked": "Scores are from the department’s own quizzes",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t066",
+   "doc": "reading-groups-report",
+   "say": "What we would change",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "What we would change",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t067",
+   "doc": "reading-groups-report",
+   "say": "Start groups in week 2, not week 4.",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Start groups in week 2, not week 4.",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t068",
+   "doc": "reading-groups-report",
+   "say": "Keep groups to five students.",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Keep groups to five students.",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t069",
+   "doc": "reading-groups-report",
+   "say": "Give each group one printed question.",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Give each group one printed question.",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t070",
+   "doc": "reading-groups-report",
+   "say": "Group size",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Group size",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t071",
+   "doc": "reading-groups-report",
+   "say": "Mean attendance",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Mean attendance",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t072",
+   "doc": "reading-groups-report",
+   "say": "82%",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "82%",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t073",
+   "doc": "reading-groups-report",
+   "say": "77%",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "77%",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t074",
+   "doc": "reading-groups-report",
+   "say": "58%",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "58%",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t075",
+   "doc": "reading-groups-report",
+   "say": "7 or more 58%",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "7 or more 58%",
+   "plain match": "refused"
+  },
+  {
+   "id": "t076",
+   "doc": "reading-groups-report",
+   "say": "5 to 6 77%",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "5 to 6 77%",
+   "plain match": "refused"
+  },
+  {
+   "id": "t077",
+   "doc": "reading-groups-report",
+   "say": "the reading load in week 6 was simply too heavy",
+   "kind": "runs onto the next line",
+   "resolver": "refused",
+   "marked": null,
+   "plain match": "refused"
+  },
+  {
+   "id": "t078",
+   "doc": "reading-groups-report",
+   "say": "212 students",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "212 students",
+   "plain match": "too big"
+  },
+  {
+   "id": "t079",
+   "doc": "reading-groups-report",
+   "say": "71% of the starting groups",
+   "kind": "on another page",
+   "resolver": "on the words",
+   "marked": "71% of the starting groups",
+   "plain match": "too big"
+  },
+  {
+   "id": "t080",
+   "doc": "reading-groups-report",
+   "say": "12-15 minutes",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "12–15 minutes",
+   "plain match": "refused"
+  },
+  {
+   "id": "t081",
+   "doc": "reading-groups-report",
+   "say": "\"muddiest point\"",
+   "kind": "copied differently",
+   "resolver": "too big",
+   "marked": "explained it to the others. The second was the “muddiest point” card, where each student wrote",
+   "plain match": "refused"
+  },
+  {
+   "id": "t082",
+   "doc": "reading-groups-report",
+   "say": "muddiest point",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "muddiest point",
+   "plain match": "too big"
+  },
+  {
+   "id": "t083",
+   "doc": "reading-groups-report",
+   "say": "Scores are from the department's own quizzes",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Scores are from the department’s own quizzes",
+   "plain match": "refused"
+  },
+  {
+   "id": "t084",
+   "doc": "reading-groups-report",
+   "say": "keep groups to five students",
+   "kind": "copied differently",
+   "resolver": "on the words",
+   "marked": "Keep groups to five students.",
+   "plain match": "refused"
+  },
+  {
+   "id": "t085",
+   "doc": "reading-groups-report",
+   "say": "Median quiz scores rose from 61% to 72%",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t086",
+   "doc": "reading-groups-report",
+   "say": "the reading load in week 7",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t087",
+   "doc": "reading-groups-report",
+   "say": "84%",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t088",
+   "doc": "reading-groups-report",
+   "say": "Section 4",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t089",
+   "doc": "weekly-sheet",
+   "say": "Weekly operations, weeks 1 to 12",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Weekly operations, weeks 1 to 12",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t090",
+   "doc": "weekly-sheet",
+   "say": "Week 7",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Week 7",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t091",
+   "doc": "weekly-sheet",
+   "say": "4,039",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "4,039",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t092",
+   "doc": "weekly-sheet",
+   "say": "16.0",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "16.0",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t093",
+   "doc": "weekly-sheet",
+   "say": "$1.36",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$1.36",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t094",
+   "doc": "weekly-sheet",
+   "say": "Week 18",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Week 18",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t095",
+   "doc": "weekly-sheet",
+   "say": "3,686",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "3,686",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t096",
+   "doc": "weekly-sheet",
+   "say": "14.0",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "14.0",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t097",
+   "doc": "weekly-sheet",
+   "say": "Week 22",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Week 22",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t098",
+   "doc": "weekly-sheet",
+   "say": "3,394",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "3,394",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t099",
+   "doc": "weekly-sheet",
+   "say": "$1.34",
+   "kind": "figure",
+   "resolver": "on the words",
+   "marked": "$1.34",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t100",
+   "doc": "weekly-sheet",
+   "say": "Avg minutes",
+   "kind": "whole block",
+   "resolver": "on the words",
+   "marked": "Avg minutes",
+   "plain match": "on the words"
+  },
+  {
+   "id": "t101",
+   "doc": "weekly-sheet",
+   "say": "Avg minutes",
+   "kind": "repeated phrase",
+   "resolver": "on the words",
+   "marked": "Avg minutes",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t102",
+   "doc": "weekly-sheet",
+   "say": "$1.36",
+   "kind": "repeated phrase",
+   "resolver": "on the words",
+   "marked": "$1.36",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t103",
+   "doc": "weekly-sheet",
+   "say": "14.5",
+   "kind": "same value twice on the page",
+   "resolver": "wrong place",
+   "marked": "14.5",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t104",
+   "doc": "weekly-sheet",
+   "say": "Week 7 4,039",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Week 7 4,039",
+   "plain match": "refused"
+  },
+  {
+   "id": "t105",
+   "doc": "weekly-sheet",
+   "say": "Week 22 3,394",
+   "kind": "table row",
+   "resolver": "on the words",
+   "marked": "Week 22 3,394",
+   "plain match": "refused"
+  },
+  {
+   "id": "t106",
+   "doc": "weekly-sheet",
+   "say": "5",
+   "kind": "one short number",
+   "resolver": "wrong place",
+   "marked": "5",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t107",
+   "doc": "weekly-sheet",
+   "say": "0",
+   "kind": "one short number",
+   "resolver": "wrong place",
+   "marked": "0",
+   "plain match": "wrong place"
+  },
+  {
+   "id": "t108",
+   "doc": "weekly-sheet",
+   "say": "Week 25",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t109",
+   "doc": "weekly-sheet",
+   "say": "$1.29",
+   "kind": "not in the document",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  },
+  {
+   "id": "t110",
+   "doc": "weekly-sheet",
+   "say": "4,093",
+   "kind": "near miss",
+   "resolver": "refused (right)",
+   "marked": null,
+   "plain match": "refused (right)"
+  }
+ ],
+ "timing": {
+  "resolveMicroseconds": {
+   "median": 3.8,
+   "p95": 78.5
+  },
+  "mapMilliseconds": {
+   "harbourline-slides": 10.3,
+   "harbourline-scan": 0.8,
+   "reading-groups-report": 7.7,
+   "weekly-sheet": 4.5
+  },
+  "node": "v24.18.1",
+  "platform": "darwin arm64"
+ }
+}
