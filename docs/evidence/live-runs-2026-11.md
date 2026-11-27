@@ -8,13 +8,15 @@ Call ids are the random attempt ids in the log file names, so anyone with access
 
 ## All logged calls, 6 to 11 November 2026
 
-| Group | Calls | Minutes | Examiner turns | Voice drawing calls | Pen plans (drew) | Marks | Pen latency median / p90 |
+| Group | Calls | Minutes | Examiner turns | Voice pointing calls (circle, underline, point_at, highlight) | Pen plans (drew) | Marks | Pen latency median / p90 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | All calls | 55 (2 synthetic) | 112.9 | 237 | 0 | 90 (26) | 22 | 2.2 s / 3.7 s |
 | Exams, voice offered drawing tools | 7 (2 synthetic) | 46.3 | 81 | 0 | 64 (13) | 12 | 2.6 s / 3.8 s |
 | Exams, only the pen could draw | 30 | 28.6 | 75 | 0 | 26 (13) | 10 | 1.5 s / 2.1 s |
 | Phonic voice | 47 (2 synthetic) | 104.9 | 209 | 0 | 80 (17) | 16 | 2.3 s / 3.8 s |
 | GPT-Live voice | 8 | 8.0 | 28 | 0 | 10 (9) | 6 | 1.3 s / 1.9 s |
+
+The voice did make other ink on its own: one handwritten note on a slide (`write_note`, Phonic, call attiy0vg37r) and one board (`board`, GPT-Live, call attyr2z2j4p). Of the 22 marks in the ledgers, 20 match a pen-director plan, 1 is that voice note, and 1 (call atttkwnmvkc) comes from an early log that did not yet record plans; that call offered the voice no pointing tools.
 
 The other calls are teaching calls (the professor briefs the examiner) and practice meetings, where the pen does not
 run. Calls under a few seconds are connection attempts and are counted as calls.
