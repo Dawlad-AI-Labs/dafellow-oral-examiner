@@ -4,11 +4,11 @@
 
 An open-source reference implementation of real-time, document-grounded AI oral examination and tutoring.
 
-**Status: Research preview.** It shows how to build the engine. It has not been validated for teaching, assessment or grading, and it is not production ready. See [Limits and known failures](#limits-and-known-failures).
+**Status: Research preview.** It shows how to build the engine, and it is not production ready. The [technical report](docs/technical-report.md) walks through seven mechanisms you can lift out, with what each cost and the evidence for it. See also [Limits and known failures](#limits-and-known-failures).
 
 The banner shows the original prototype with demonstration identities. This extraction ships the synthetic Northwind Roasters deck described below.
 
-[Quickstart](#quickstart) · [Architecture](#architecture) · [Checks](#checks) · [Limits](#limits-and-known-failures) · [Release procedure](docs/RELEASING.md)
+[Technical report](docs/technical-report.md) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Checks](#checks) · [Limits](#limits-and-known-failures) · [Release procedure](docs/RELEASING.md)
 
 ## Who this helps
 
@@ -83,6 +83,7 @@ npm test                     # 60+ tests, at most 2 at a time
 npm run probe                # resolves targets on the sample deck, same code the app uses
 node tools/probe-offline.mjs my.pdf '$5.48' 'Card fees $0.82' 4.1     # try your own deck
 npm run eval:resolver        # scores the resolver on 110 labelled targets in three invented documents
+npm run runs                 # summarises your own call logs in .local/voice-sessions (voice tool calls, pen plans, latency)
 ```
 
 With the dev server running, `#/dev/doc`, `#/dev/ink` and `#/dev/board` show the document map, the examiner's ink and the board drawn through the real tools, with no voice.
@@ -178,9 +179,9 @@ The sample deck, "Northwind Roasters", is invented. It is eight slides on the un
 
 Read these before relying on anything here.
 
-- **Not validated.** There is no evidence that this is a fair, reliable or useful way to assess students. The evaluation is a draft for a person; the examiner never gives marks. Do not use it for grades without your own validation and policy.
+- **Not a grading tool.** The evaluation is a draft for a person; the examiner never gives marks and nothing counts until a professor approves it. Using it for real grades needs your own validation and policy.
 - **Live voice was not exercised in this release.** The extraction was checked with offline tests and a headless browser only. The three voice adapters and the Phonic relay come from a private prototype where they were run against the live APIs in autumn 2026, but they were not re-run after extraction. Provider APIs and model ids change; expect to adjust `server/openai.mjs`, `src/engine/voice/` and the model ids in `.env.example`.
-- **Voice models skip drawing.** In real spoken runs both OpenAI voices asked good questions and drew nothing. That is why a separate pen director drives the screen. It costs a helper call per examiner utterance and adds about 2 to 3 seconds before a mark appears (prototype measurement).
+- **Voice models skip drawing in spoken conversation.** On typed turns the OpenAI voices did call `circle`; in spoken runs they did not, and in 55 logged prototype calls (113 minutes) no voice made a drawing call, including 7 Phonic exams where the drawing tools were offered and asked for. That is why a separate pen director drives the screen. It costs a helper call per examiner utterance (well under a cent a minute) and a mark appears a median 2.2 s after the director is asked (90th percentile 3.7 s). Forcing tool calls (`tool_choice: "required"`) was not tried. Details: [technical report, M1](docs/technical-report.md#m1-give-the-drawing-to-a-separate-pen); run `npm run runs` on your own calls.
 - **Targets must exist as text.** The document engine reads the PDF text layer. Scans and image-only slides cannot be pointed at (the image-only copy in `eval/resolver` refuses all 10 of its targets).
 - **Words that run onto the next line are not found.** Each printed line is its own block, so a phrase broken by a line wrap is refused.
 - **A short value printed twice on one page lands on the first one.** In the weekly table, "14.5", "5" and "0" were marked in the wrong row.
