@@ -2,7 +2,8 @@
 
 The private prototype this repository was extracted from wrote one JSONL log per call under
 `.local/voice-sessions/`. Those logs hold voices and are not published. This page is the summary, produced by
-`npm run runs` (`tools/live-runs.mjs`) on that folder on 27 November 2026. Run the same command on your own calls.
+`npm run runs` (`tools/live-runs.mjs`) on that folder on 27 November 2026 (rerun after the tool gained mark timing
+and the plan-to-mark count). Run the same command on your own calls.
 
 Call ids are the random attempt ids in the log file names, so anyone with access to the logs can check a row.
 
@@ -17,6 +18,45 @@ Call ids are the random attempt ids in the log file names, so anyone with access
 | GPT-Live voice | 8 | 8.0 | 28 | 0 | 10 (9) | 6 | 1.3 s / 1.9 s |
 
 The voice did make other ink on its own: one handwritten note on a slide (`write_note`, Phonic, call attiy0vg37r) and one board (`board`, GPT-Live, call attyr2z2j4p). Of the 22 marks in the ledgers, 20 match a pen-director plan, 1 is that voice note, and 1 (call atttkwnmvkc) comes from an early log that did not yet record plans; that call offered the voice no pointing tools.
+
+### Plans, marks and lost log tails
+
+26 plans asked for a mark and 20 left one. Of the 6 that did not, 4 named something already marked on that page (the
+director moved the pointer instead, `freshTargets`) and 2 named words not on the page as printed, which the resolver
+refused. 26 of the 55 logs have no `end` event: the tab was closed, or the last write was lost (see "Silent log
+loss" in the report). Counts from those calls are a floor.
+
+### When the marks appeared
+
+GPT-Live calls log no player events, so only Phonic marks can be timed. For each pen mark, the sentence that
+triggered it is the first audio the page played after the student's last end-of-speech event, until the player next
+reported it had finished. 11 of the 13 timed marks appeared while that sentence was still playing, a median 5.9 s
+after it began; the other 2 appeared 0.2 s and 3.8 s after it ended. This is sentence-level timing: the logs have no
+word timestamps, so we cannot say whether a mark landed before or after the particular words it marks.
+
+### Were the marks right? (labelled 27 November 2026)
+
+The 20 director marks were labelled from the logged text (the sentence that triggered the plan, the student's line
+before it, the marked words). One labeller, the coding agent that drafted the report, not blind to the design; the
+list with call ids is kept with the private logs because the marked words come from a third-party deck.
+
+| Label | Marks |
+| --- | --- |
+| On the thing the sentence was about | 14 |
+| On the topic, but not the point the question asked about | 1 |
+| A general prompt or question the pen's rules say to leave unmarked | 3 |
+| On the wrong words | 1 |
+| Marked the answer the question asked the student to produce | 1 |
+
+The answer-giving mark: the examiner asked how the business makes money per ride and what it takes to break even,
+and the pen underlined the slide's per-ride contribution line and its break-even line. The pen's prompt asks it to
+mark only what the examiner is asking the student to look at; nothing in code stops it from marking an answer. Plans
+that drew nothing (64 of 90) were not labelled.
+
+### Was the page lock ever needed?
+
+No logged call had the activity setting "the student moves the pages", so the defect fixed on 27 November (a mark on
+another page could turn the page despite that setting) could not have fired in these calls.
 
 The other calls are teaching calls (the professor briefs the examiner) and practice meetings, where the pen does not
 run. Calls under a few seconds are connection attempts and are counted as calls.
