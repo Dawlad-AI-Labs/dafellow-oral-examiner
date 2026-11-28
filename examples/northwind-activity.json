@@ -17,7 +17,7 @@
   "examples": [],
   "questions": [
     { "title": "What is left per bag", "intent": "Ask what is left of an $18 bag after green coffee, roasting, shipping and payment fees, and where each number comes from.", "outcomeId": "margin", "page": 4 },
-    { "title": "What churn does", "intent": "Ask how 6% monthly churn becomes a customer lifetime, and what the lifetime is worth per customer.", "outcomeId": "lifetime", "page": 5 },
+    { "title": "What churn does", "intent": "Ask how 6% monthly churn becomes a customer lifetime, and what the lifetime is worth per customer.", "outcomeId": "lifetime", "page": 5, "protect": ["Average lifetime", "Lifetime value per subscriber"] },
     { "title": "What it costs to win one", "intent": "Ask where the $60 comes from and whether the 11-month payback is believable at that churn.", "outcomeId": "lifetime", "page": 6 },
     { "title": "If shipping rises", "intent": "Change one assumption (shipping rises to $5.00 a bag) and let them recompute what is left per bag and the break-even.", "outcomeId": "reasoning", "page": 8 }
   ]

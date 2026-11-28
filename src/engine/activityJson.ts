@@ -15,7 +15,7 @@ export type ActivityJson = {
   examples?: string[];
   listenFor?: string[];
   help?: string[];
-  questions?: { title: string; intent: string; outcomeId?: string; page?: number }[];
+  questions?: { title: string; intent: string; outcomeId?: string; page?: number; protect?: string[] }[];
 };
 
 const notes = (xs: unknown, prefix: string, source: Note['source'] = 'professor'): Note[] =>
@@ -46,7 +46,8 @@ export function activityFromJson(input: string | ActivityJson, base: Activity): 
       if (!q || typeof q.title !== 'string' || typeof q.intent !== 'string') throw new Error(`Question ${i + 1} needs a "title" and an "intent".`);
       if (q.page !== undefined && !(Number.isInteger(q.page) && q.page >= 1)) throw new Error(`Question ${i + 1}: "page" must be a whole number from 1.`);
       if (q.outcomeId && outcomes && !outcomes.some((o) => o.id === q.outcomeId)) throw new Error(`Question ${i + 1}: outcomeId "${q.outcomeId}" is not one of the outcomes.`);
-      return { id: `q${i + 1}`, title: q.title.trim(), intent: q.intent.trim(), outcomeId: q.outcomeId, page: q.page };
+      if (q.protect !== undefined && !(Array.isArray(q.protect) && q.protect.every((w) => typeof w === 'string' && w.trim()))) throw new Error(`Question ${i + 1}: "protect" must be a list of words or figures from the document.`);
+      return { id: `q${i + 1}`, title: q.title.trim(), intent: q.intent.trim(), outcomeId: q.outcomeId, page: q.page, ...(q.protect?.length ? { protect: q.protect.map((w) => w.trim()) } : {}) };
     });
   })();
 
@@ -80,6 +81,6 @@ export function activityToJson(a: Activity): ActivityJson {
     howToAsk: a.howToAsk.filter((n) => !n.removedAt).map((n) => n.text),
     leaveAlone: a.leaveAlone.map((n) => n.text),
     examples: a.examples.map((n) => n.text),
-    questions: a.questions.map((q) => ({ title: q.title, intent: q.intent, ...(q.outcomeId ? { outcomeId: q.outcomeId } : {}), ...(q.page ? { page: q.page } : {}) })),
+    questions: a.questions.map((q) => ({ title: q.title, intent: q.intent, ...(q.outcomeId ? { outcomeId: q.outcomeId } : {}), ...(q.page ? { page: q.page } : {}), ...(q.protect?.length ? { protect: q.protect } : {}) })),
   };
 }

@@ -68,7 +68,7 @@ export function buildPenContext(i: PenContextInput): string {
   const map = doc?.pages[page - 1] ? doc.pages[page - 1].rows.map((r) => r.map((b) => `[${b.id}] "${b.text}"`).join('  ')).join('\n') : '';
   const others = doc ? doc.pages.map((p) => `${p.n}: ${p.blocks.slice(0, 6).map((b) => b.text).join(' · ').slice(0, 110)}`).join('\n') : '';
   const marked = i.marks.filter((m) => m.author === 'examiner' && m.surface === `deck:${page}` && m.text).map((m) => `${m.kind} “${m.text}”`).slice(-4).join('; ') || 'nothing';
-  const plan = i.questions.map((q, n) => `${n + 1}. [${q.status}] ${q.title}: ${q.intent}`).join('\n');
+  const plan = i.questions.map((q, n) => `${n + 1}. [${q.status}] ${q.title}: ${q.intent}${q.protect?.length ? ` (the student finds these unaided; never mark them: ${q.protect.join('; ')})` : ''}`).join('\n');
   const lastStudent = [...i.ledger].reverse().find((l) => l.kind === 'heard')?.text ?? '';
   return `MOVING PAGES: ${i.theyMovePages ? 'they move the pages (never change the page)' : 'either of you may'}
 ${i.who === 'examiner' ? 'THE EXAMINER IS SAYING' : 'THE STUDENT JUST SAID'}: «${i.spoken}»
@@ -149,9 +149,25 @@ export function freshTargets(doc: DocData, marks: Mark[], targets: string[], pag
   });
 }
 
-// ---- Don't hand over the answer. "Show before you ask" means showing what the question is about, which the
-// examiner names. If the examiner is asking and has not said a single figure yet, the figures on the slide are what
-// the student is being asked to find, so the pen leaves lines with figures unmarked until the examiner names one.
+// ---- Don't hand over the answer. The rule is explicit: a question can list what the student must find unaided
+// (Question.protect), and the marking tools refuse it while that question is current (isProtected, used in tools.ts).
+// Where a question has no list, the director falls back on a heuristic (answerTargets): while the examiner is asking
+// and has not said a figure yet, lines with figures stay unmarked. The heuristic is a fallback, not the rule: it misses
+// a protected figure once any other figure was said, and holds back a figure the question is merely about.
+
+/** True when a marked line would show something the current question protects: one of its phrases (whole words,
+ * any case) or one of its figures by value ("$28,000" protects "28000" and "$28k"). */
+export function isProtected(text: string, protect: string[] | undefined): boolean {
+  if (!protect?.length) return false;
+  const norm = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9.%$]+/g, ' ').trim()} `;
+  const line = norm(text), lineFigures = figures(text, false);
+  return protect.some((p) => {
+    const pf = figures(p, false);
+    if (pf.length) return pf.every((f) => lineFigures.some((g) => Math.abs(g - f) <= Math.abs(f) * 0.005));
+    const w = norm(p).trim();
+    return !!w && line.includes(` ${w} `);
+  });
+}
 
 const SMALL: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const SCALE: Record<string, number> = { hundred: 100, thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, mm: 1e6, billion: 1e9, bn: 1e9, b: 1e9 };
@@ -177,10 +193,14 @@ export function figures(text: string, spelled = true): number[] {
   return out;
 }
 
-/** Which targets to withhold because marking them would show the student figures the examiner is asking for.
+/** Which targets to withhold. With the current question's protect list, exactly what it protects (the tools refuse it
+ * anyway; withholding here keeps the plan's other targets). Without one, the figures fallback, which suits an exam
+ * on numbers (the examiner turns it on); a general assistant passes figuresFallback false.
  * Applies while a question is being asked (the plan makes one current, or the words so far end in a question mark)
  * and only while the examiner has said no figure: once it names one, it is talking about the numbers, not asking for them. */
-export function answerTargets(plan: Pick<PenPlan, 'question'>, spoken: string, lines: { target: string; text: string }[]): string[] {
+export function answerTargets(plan: Pick<PenPlan, 'question'>, spoken: string, lines: { target: string; text: string }[], current?: { protect?: string[] }, figuresFallback = true): string[] {
+  if (current?.protect?.length) return lines.filter((l) => isProtected(l.text, current.protect)).map((l) => l.target);
+  if (!figuresFallback) return [];
   const asking = plan.question?.status === 'current' || /\?\s*$/.test(spoken.trim());
   if (!asking || figures(spoken).length) return [];
   return lines.filter((l) => figures(l.text, false).length > 0).map((l) => l.target);

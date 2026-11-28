@@ -52,9 +52,10 @@ list with call ids is kept with the private logs because the marked words come f
 
 The answer-giving mark: the examiner asked how the business makes money per ride and what it takes to break even,
 and the pen underlined the slide's per-ride contribution line and its break-even line. The pen's prompt asks it to
-mark only what the examiner is asking the student to look at. Since v0.2.0 a code guard covers this case
-(`answerTargets`, docs/ARCHITECTURE.md): while the examiner is asking and has not yet said a figure, lines carrying
-figures stay unmarked. Replayed on the logged plans and their words, it withholds both lines of the answer-giving
+mark only what the examiner is asking the student to look at. Since v0.2.0 a question can list what the student must find
+(`protect`, enforced in the marking tools), and where it has none, a fallback covers this case (`answerTargets`,
+docs/ARCHITECTURE.md): while the examiner is asking and has not yet said a figure, lines carrying figures stay
+unmarked. Replayed on the logged plans and their words, it withholds both lines of the answer-giving
 mark and none of the 14 marks on the point. The 64 plans that asked for no mark were not labelled; of the 26 that
 asked for one, 20 left a mark, 4 found it already marked and 2 were refused.
 

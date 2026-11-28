@@ -96,3 +96,40 @@ test('answer guard: while asking, figures stay unmarked until the examiner names
   assert.deepEqual(answerTargets({ question: null }, 'Here the costs come off one by one', lines), []);
   assert.deepEqual(answerTargets({ question: null }, 'What is left per bag?', lines), ['4.6']);
 });
+
+test('protect list: the current question names what the student must find, and only that stays unmarked', async () => {
+  const { answerTargets, isProtected } = await import('../src/engine/penPlan.ts');
+  const lines = [{ target: 'Revenue $100,000', text: 'Revenue $100,000' }, { target: 'Net profit $28,000', text: 'Net profit $28,000' }];
+  const netProfit = { protect: ['Net profit'] };
+  const asking = { question: { index: 1, status: 'current' as const } };
+  // An outside reviewer's two cases. A: a figure was said, but not the one asked for.
+  assert.deepEqual(answerTargets(asking, 'Given that your revenue is $100,000, what is your net profit?', lines, netProfit), ['Net profit $28,000']);
+  // B: the question is about a figure, not asking for it; pointing at revenue is fine.
+  assert.ok(!answerTargets(asking, 'Looking at your revenue, why did it increase?', lines, netProfit).includes('Revenue $100,000'));
+  // Without a list, the figures fallback gets both cases wrong, which is why the list is the rule.
+  assert.deepEqual(answerTargets(asking, 'Given that your revenue is $100,000, what is your net profit?', lines), []);
+  assert.deepEqual(answerTargets(asking, 'Looking at your revenue, why did it increase?', lines), ['Revenue $100,000', 'Net profit $28,000']);
+  // Figures protect by value, phrases by whole words.
+  assert.ok(isProtected('Profit: $28k', ['$28,000']));
+  assert.ok(!isProtected('Net profit margin', ['profit m']));
+  assert.ok(!isProtected('Revenue $100,000', ['Net profit']));
+});
+
+test('protect list is enforced where marks are made: the tool refuses it for the voice and the pen alike', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/engine/tools.ts', import.meta.url), 'utf8');
+  assert.match(src, /isProtected\(r\.text, current\?\.protect\)/, 'onSlide checks the current question before anything is drawn or the page turns');
+});
+
+test('protect list round-trips through the Activity JSON; the Northwind example protects the lifetime on slide 5', async () => {
+  const { activityFromJson, activityToJson } = await import('../src/engine/activityJson.ts');
+  const { readFileSync } = await import('node:fs');
+  const base = { id: 'a1', kind: 'defence', courseId: 'c', appointmentId: 'p', owner: { name: 'P', short: 'P', initials: 'P' }, title: 't', defend: 'd', outcomes: [], brings: { kind: 'pdf', sample: true }, lengthMin: 8, tries: 1, howToAsk: [], leaveAlone: [], examples: [], noteForYou: [], questions: [], status: 'draft', updatedAt: 0 } as never;
+  const a = activityFromJson(readFileSync(new URL('../examples/northwind-activity.json', import.meta.url), 'utf8'), base);
+  assert.deepEqual(a.questions[1].protect, ['Average lifetime', 'Lifetime value per subscriber']);
+  assert.deepEqual(activityToJson(a).questions?.[1].protect, ['Average lifetime', 'Lifetime value per subscriber']);
+  assert.throws(() => activityFromJson({ questions: [{ title: 't', intent: 'i', protect: [3] }] } as never, base), /protect/);
+  const doc = await sampleDoc();
+  const { isProtected } = await import('../src/engine/penPlan.ts');
+  const slide5 = doc.pages[4].blocks.filter((b) => isProtected(b.text, a.questions[1].protect)).map((b) => b.text);
+  assert.ok(slide5.length >= 2 && slide5.every((t) => /lifetime/i.test(t)), 'only the lifetime lines on slide 5 are protected: ' + slide5.join(' | '));
+});

@@ -35,7 +35,9 @@ export type Outcome = {
 };
 
 /** A question the examiner plans to cover. The wording adapts in the call; this is the intent. */
-export type Question = { id: string; title: string; intent: string; outcomeId?: string; page?: number };
+/** `protect`: words or figures on the student's document that the student must find unaided for this question. While the
+ * question is current, no mark from the voice or the pen may land on them (tools.ts onSlide). */
+export type Question = { id: string; title: string; intent: string; outcomeId?: string; page?: number; protect?: string[] };
 
 /** The reusable anatomy of any activity (purpose, starting work, interaction, contribution, evidence, outcome). */
 export type Activity = {

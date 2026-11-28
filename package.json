@@ -19,7 +19,8 @@
     "sample-deck": "node tools/make-sample-deck.mjs",
     "eval:decks": "node tools/make-eval-decks.mjs",
     "eval:resolver": "node tools/eval-resolver.mjs",
-    "runs": "node tools/live-runs.mjs"
+    "runs": "node tools/live-runs.mjs",
+    "pen": "node --env-file-if-exists=.env.local tools/pen-demo.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",

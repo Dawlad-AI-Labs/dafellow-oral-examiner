@@ -3,6 +3,7 @@
 // (an examiner circle before the student found it counts as help; see note_moment).
 import { addMark, call, callTime, getStageDoc, log, resume } from './call';
 import { resolveTarget, pageText, asTarget, type Target } from './document';
+import { isProtected } from './penPlan';
 import { revealKeys, takeDueReveals, type Reveal } from './reveals';
 import { addNote, app, updateDraft, type NoteSection } from './app';
 import { boardText, layoutBoard, findPlaced, emptyBoard, type BoardState, type Tone } from './board';
@@ -76,6 +77,9 @@ function onSlide(t: Target) {
   // Enforced here, where the page actually changes, so no caller can get round it.
   const r = resolveTarget(doc, t, s.page, pageLocked && s.surface === 'deck' ? { onlyPage: s.page } : {});
   if ('error' in r) return r;
+  // Enforced here too, for the same reason: what the current question asks the student to find stays unmarked.
+  const current = s.questions.find((q) => q.status === 'current');
+  if (isProtected(r.text, current?.protect)) return { error: `“${r.text}” is what the student is asked to find for the current question; leave it unmarked.` } as const;
   if (s.surface !== 'deck' || s.page !== r.page) {
     call.set({ surface: 'deck', page: r.page });
     log('slide', `Slide ${r.page}`, 'examiner', { page: r.page });

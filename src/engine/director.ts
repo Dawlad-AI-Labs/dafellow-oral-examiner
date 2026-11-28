@@ -86,11 +86,12 @@ async function act(p: PenPlan, spoken: string): Promise<string[]> {
   const page = call.get().page;
   if (!p.targets.length || p.action === 'none') return [];
   const doc = getStageDoc();
-  // Never mark the answer to the question being asked: a line with a figure the examiner has not said stays unmarked.
+  // Never mark the answer to the question being asked: what the question protects, or (with no list) the figures fallback.
   let withheld: string[] = [];
   if (doc) {
     const lines = p.targets.map((t) => { const r = resolveTarget(doc, /^\d+\.\d+/.test(t) ? { ref: t } : { text: t }, page); return { target: t, text: 'error' in r ? t : r.text }; });
-    withheld = answerTargets(p, spoken, lines);
+    const current = p.question?.status === 'current' ? call.get().questions[p.question.index - 1] : call.get().questions.find((q) => q.status === 'current');
+    withheld = answerTargets(p, spoken, lines, current);
     p.targets = p.targets.filter((t) => !withheld.includes(t));
     if (!p.targets.length) return withheld;
   }
