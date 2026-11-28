@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-27T19:15:54.390Z",
+ "generated": "2026-11-28T00:39:52.092Z",
  "targets": 110,
  "withAnswer": 97,
  "methods": {
   "resolver": {
-   "on the words": 91,
+   "on the words": 93,
    "too big": 2,
-   "wrong place": 3,
-   "refused": 1,
+   "wrong place": 0,
+   "refused": 2,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -21,47 +21,74 @@
    "false marks": 0,
    "of absent": 13
   },
-  "without cut-out": {
-   "on the words": 71,
-   "too big": 22,
+  "resolver as in v0.1.0": {
+   "on the words": 91,
+   "too big": 2,
    "wrong place": 3,
    "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without boundaries": {
+   "on the words": 93,
+   "too big": 2,
+   "wrong place": 0,
+   "refused": 2,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without ambiguity check": {
+   "on the words": 93,
+   "too big": 2,
+   "wrong place": 1,
+   "refused": 1,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without cut-out": {
+   "on the words": 73,
+   "too big": 22,
+   "wrong place": 0,
+   "refused": 2,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without rows": {
-   "on the words": 83,
+   "on the words": 85,
    "too big": 2,
-   "wrong place": 3,
-   "refused": 9,
+   "wrong place": 0,
+   "refused": 10,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without loose match": {
-   "on the words": 91,
+   "on the words": 93,
    "too big": 0,
-   "wrong place": 3,
-   "refused": 3,
+   "wrong place": 0,
+   "refused": 4,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without current page first": {
-   "on the words": 85,
+   "on the words": 86,
    "too big": 2,
-   "wrong place": 9,
-   "refused": 1,
+   "wrong place": 7,
+   "refused": 2,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without normalising text": {
-   "on the words": 90,
+   "on the words": 92,
    "too big": 3,
-   "wrong place": 3,
-   "refused": 1,
+   "wrong place": 0,
+   "refused": 2,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -111,11 +138,11 @@
     "n": 1
    },
    "same value twice on the page": {
-    "wrong place": 1,
+    "refused": 1,
     "n": 1
    },
    "one short number": {
-    "wrong place": 2,
+    "on the words": 2,
     "n": 2
    }
   },
@@ -1106,8 +1133,8 @@
    "doc": "weekly-sheet",
    "say": "14.5",
    "kind": "same value twice on the page",
-   "resolver": "wrong place",
-   "marked": "14.5",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "wrong place"
   },
   {
@@ -1133,7 +1160,7 @@
    "doc": "weekly-sheet",
    "say": "5",
    "kind": "one short number",
-   "resolver": "wrong place",
+   "resolver": "on the words",
    "marked": "5",
    "plain match": "wrong place"
   },
@@ -1142,7 +1169,7 @@
    "doc": "weekly-sheet",
    "say": "0",
    "kind": "one short number",
-   "resolver": "wrong place",
+   "resolver": "on the words",
    "marked": "0",
    "plain match": "wrong place"
   },
@@ -1176,14 +1203,14 @@
  ],
  "timing": {
   "resolveMicroseconds": {
-   "median": 3.8,
-   "p95": 78.5
+   "median": 9.6,
+   "p95": 78.8
   },
   "mapMilliseconds": {
-   "harbourline-slides": 10.3,
-   "harbourline-scan": 0.8,
-   "reading-groups-report": 7.7,
-   "weekly-sheet": 4.5
+   "harbourline-slides": 12.6,
+   "harbourline-scan": 1,
+   "reading-groups-report": 9,
+   "weekly-sheet": 4.9
   },
   "node": "v24.18.1",
   "platform": "darwin arm64"

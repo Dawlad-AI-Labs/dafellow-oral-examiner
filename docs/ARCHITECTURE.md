@@ -61,12 +61,17 @@ In real spoken runs in the prototype, both OpenAI voice models asked good questi
 
 The examiner's words arrive as text ahead of the audio. Once per utterance (at its question mark, once it is 22 words long, or at its end if it has three words or more: `shouldPlan`) the director asks a fast helper model what the student should be looking at, given the slide's block map, the plan, what is already marked and what the student last said. The model returns a small structured answer: a slide, one act (circle one number, underline two to four things numbered in speaking order, point, or nothing), an optional three-word note when an assumption changes, a question-list move, and the board when an assumption changes.
 
-Guards, all in code and covered by tests:
+Guards in code, each covered by a test unless marked:
 
-- the answer is read defensively (`normalizePlan`): a malformed field becomes "do nothing", never an exception mid-call;
-- it never marks during the greeting (waits until the student has spoken once), never marks twice (`freshTargets`), never writes a result the student has not said;
-- it keeps out of the way for 8 seconds after the voice used a screen tool itself, and never changes the page when the activity says the student moves the pages;
-- numbered underlines after the first wait until the examiner says them (`reveals.ts`: its number, its ordinal, a figure or a key word of the target), with a deadline as a fallback.
+- the answer is checked as a whole at run time (`rejectPlan`, `normalizePlan`): any malformed field turns the whole plan into "do nothing", with the reason logged, so a broken answer never half-applies. The server also asks the provider for strict JSON-schema output;
+- a plan is dropped if the screen moved, the call changed or the voice used its own screen tool while the pen was thinking (`stale` in `director.ts`; logged as `pen_stale`; not unit-tested, it needs the call store);
+- when the activity says the student moves the pages, no mark from the voice or the pen can turn the page: `onSlide` in `tools.ts` resolves on the current page only (`resolveTarget(..., { onlyPage })`), and the pen never asks for a page change;
+- the resolver refuses words that appear twice on a page (unless one block is exactly those words), and matches numbers and words only on their boundaries ("5" is not inside "50");
+- it never marks during the greeting (waits until the student has spoken once) and never marks twice (`freshTargets`); it keeps out of the way for 8 seconds after the voice used a screen tool itself (checked before asking and again when the answer arrives);
+- one plan at a time: a sentence that triggers while a plan is in flight gets none of its own;
+- numbered underlines after the first wait until the examiner's transcript says them as a whole word (`reveals.ts`: its number, its ordinal, a figure or a key word of the target), or until a deadline of 0.9 s per item plus 0.6 s. This follows the text, not the audio.
+
+Rules in the prompt only (not enforced by code, not tested): mark only what the examiner is asking about right now; never write a result the student has not said; on the board, reproduce only the student's own working.
 
 The voice keeps the acts that need its judgement: noting evidence (`note_moment`), reading the student's ink (`look_at_their_ink`: one image to a vision model, only then), drawing on the board when asked, going back to slides, clearing its marks, ending the exam.
 

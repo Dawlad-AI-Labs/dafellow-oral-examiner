@@ -39,7 +39,8 @@ test('normalizePlan: an action without targets is none; targets are capped at 4;
   assert.equal(normalizePlan({ slide: 0, action: 'none', targets: [] }, 8).slide, null);
   assert.equal(normalizePlan({ slide: 2.5, action: 'none', targets: [] }, 8).slide, null);
   assert.equal(normalizePlan({ action: 'circle', targets: ['x'], note: 'why on earth is this five' }, 8).note, 'why on earth');
-  assert.equal(normalizePlan({ action: 'circle', targets: ['x', '  ', 7] }, 8).targets.length, 1, 'non-strings and blanks are dropped');
+  assert.equal(normalizePlan({ action: 'circle', targets: ['x', '  '] }, 8).targets.length, 1, 'blanks are dropped');
+  assert.deepEqual(normalizePlan({ action: 'circle', targets: ['x', 7] }, 8).targets, [], 'a non-text target rejects the whole plan');
   assert.equal(normalizePlan({ question: { index: 1, status: 'finished' } }, 8).question, null);
 });
 

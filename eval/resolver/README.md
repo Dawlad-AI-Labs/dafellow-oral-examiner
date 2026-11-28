@@ -10,7 +10,8 @@ It needs no model, no network and no key.
   plus an image-only copy of the slides with no text layer.
 - `answer-boxes.json`: where each marked span landed, in PDF points, read from Chrome's layout when the PDF was
   printed. The answer key comes from the browser, not from our resolver.
-- `targets.json`: 120 targets. Each has the words as the director would send them, the page on screen at the time,
+- `targets.json`: 120 targets: 110 on the three documents with a text layer (97 with an answer, 13 without) and 10
+  on the image-only copy. Each has the words as the director would send them, the page on screen at the time,
   the answer (one or more spans, or `null` when the words are not in the document) and a kind.
 
 The targets and these rules were committed before the resolver was run on any of these documents.
@@ -44,12 +45,18 @@ Written down before the first run, so the results can be read against it:
 
 ## Methods compared
 
-- `resolver`: `resolveTarget` exactly as released.
+- `resolver`: `resolveTarget` exactly as in this commit.
+- `resolver as in v0.1.0`: the first release, before the review of 27 November 2026 (no word or number boundaries;
+  the first match on a page wins).
 - `plain match`: the boring baseline. Search pages in order from page 1, take the first block whose text contains
   the words exactly (case-sensitive), mark the whole block. No current-page preference, no row matching, no loose
   matching, no cut-out.
 - Ablations: the resolver with one step taken out at a time (cut-out, row matching, loose matching, current page
-  first, text normalisation). The ablation copy is checked against the real resolver on every target with all steps
-  on, so the two cannot drift apart unnoticed.
+  first, text normalisation, word and number boundaries, the ambiguity check). The ablation copy is checked against
+  the real resolver on every target with all steps on, so the two cannot drift apart unnoticed.
+
+The boundary and ambiguity steps were added after v0.1.0's errors on this same set were known (t103, t106, t107 in
+`results.json`), so the current resolver's score here is not a held-out result. The regression tests for those
+defects are in `test/review-fixes.test.ts` and use small hand-built documents, not this set.
 
 Run `node tools/eval-resolver.mjs`. It writes `results.json` and prints the tables.

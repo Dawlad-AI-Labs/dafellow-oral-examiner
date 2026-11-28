@@ -88,7 +88,7 @@ npm run runs                 # summarises your own call logs in .local/voice-ses
 
 With the dev server running, `#/dev/doc`, `#/dev/ink` and `#/dev/board` show the document map, the examiner's ink and the board drawn through the real tools, with no voice.
 
-The tests cover: target resolution on the real sample PDF, instruction composition, the pen director's parsing and trigger rules, speech-synced reveals, ledger and evaluation input building, the Activity JSON, the sample-deck generator, JSON parsing and key scrubbing on the server, and the Host/Origin guard.
+The tests cover: target resolution on the real sample PDF, instruction composition, the pen director's parsing and trigger rules, transcript-keyed reveals, the fixes from the 27 November review (`test/review-fixes.test.ts`), ledger and evaluation input building, the Activity JSON, the sample-deck generator, JSON parsing and key scrubbing on the server, and the Host/Origin guard.
 
 `npm run eval:resolver` checks whether a named target lands on the right words, against an answer key read from
 Chrome's layout. It also runs a plain string-match baseline and the resolver with one step removed at a time. The

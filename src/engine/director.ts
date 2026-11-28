@@ -12,14 +12,13 @@ import { app } from './app';
 import { slog } from './sessionlog';
 import type { Activity } from './records';
 import { helper } from './engineConfig';
-import { voiceActedAt } from './tools';
+import { voiceActedAt, setStudentMovesPages, studentMovesPages } from './tools';
 import { buildPenContext, freshTargets, normalizePlan, shouldPlan, PEN_RULES, PEN_SCHEMA, type PenPlan } from './penPlan';
 
-/** The activity says the student moves the pages: the pen marks, but never changes the page. */
-let directed: Activity | undefined;
-/** The session tells the director which activity is running. */
-export const setDirectedActivity = (a: Activity | undefined) => { directed = a; };
-const theyMovePages = () => !!directed?.studentMovesPages;
+/** The session tells the director which activity is running. When the student moves the pages, the tools refuse
+ * any mark that would turn the page (tools.ts onSlide), and the pen never asks for a page change. */
+export const setDirectedActivity = (a: Activity | undefined) => { setStudentMovesPages(!!a?.studentMovesPages); };
+const theyMovePages = studentMovesPages;
 const nullable = (t: unknown) => ({ anyOf: [t, { type: 'null' }] });
 
 let busy = false;
@@ -30,15 +29,29 @@ function context(spoken: string, who: 'examiner' | 'student') {
   return buildPenContext({ spoken, who, doc: getStageDoc(), page: s.page, surface: s.surface, boardText: boardText(s.board), marks: s.marks, questions: s.questions, ledger: s.ledger, theyMovePages: theyMovePages() });
 }
 
+/** What the screen looked like when the pen was asked. A plan made for one screen is not applied to another. */
+const snapshot = () => { const s = call.get(); return { page: s.page, surface: s.surface, mode: s.mode, status: s.status, doc: getStageDoc()?.id }; };
+/** Why a finished plan no longer fits, or null if it still does. */
+function stale(before: ReturnType<typeof snapshot>, askedAt: number): string | null {
+  const now = snapshot();
+  if (now.mode !== before.mode || now.status !== before.status || now.doc !== before.doc) return 'the call or document changed';
+  if (now.page !== before.page || now.surface !== before.surface) return 'the screen moved while the pen was thinking';
+  if (voiceActedAt() > askedAt) return 'the voice used its own screen tool meanwhile';
+  return null;
+}
+
 async function plan(spoken: string, who: 'examiner' | 'student') {
+  // One plan at a time: a sentence that triggers while one is in flight gets no plan of its own (one mark at a time).
   if (busy) return;
   busy = true;
-  const started = performance.now();
+  const started = performance.now(), askedAt = Date.now(), before = snapshot();
   try {
     const h = helper('notes');
     const { json: raw } = await api<{ json: PenPlan }>('/api/respond', { effort: h.effort, model: h.model, instructions: PEN_RULES, input: context(spoken, who), schema: PEN_SCHEMA });
     const json = normalizePlan(raw, getStageDoc()?.pages.length ?? 0);
     const ms = Math.round(performance.now() - started);
+    const why = stale(before, askedAt);
+    if (why) { slog('pen_stale', { heard: who, words: spoken, ms, plan: json, why }); return; }
     await act(json);
     slog('pen', { heard: who, words: spoken, ms, plan: json });
     console.debug('[pen]', ms + 'ms', JSON.stringify(json));

@@ -64,11 +64,17 @@ const SECTION: Record<string, NoteSection> = { how_to_ask: 'howToAsk', leave_alo
 /** Pending speech-synced reveals: the mark appears when the examiner says its words (or a number), or by its deadline. */
 export const reveals: Reveal[] = [];
 
+/** Set from the activity: the student moves the pages. Then no mark, from the voice or the pen, may turn the page. */
+let pageLocked = false;
+export const setStudentMovesPages = (on: boolean) => { pageLocked = on; };
+export const studentMovesPages = () => pageLocked;
+
 function onSlide(t: Target) {
   const doc = getStageDoc();
   if (!doc) return { error: 'No document is on screen.' } as const;
   const s = call.get();
-  const r = resolveTarget(doc, t, s.page);
+  // Enforced here, where the page actually changes, so no caller can get round it.
+  const r = resolveTarget(doc, t, s.page, pageLocked && s.surface === 'deck' ? { onlyPage: s.page } : {});
   if ('error' in r) return r;
   if (s.surface !== 'deck' || s.page !== r.page) {
     call.set({ surface: 'deck', page: r.page });

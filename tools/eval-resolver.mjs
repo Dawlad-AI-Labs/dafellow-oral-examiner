@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { mapPdf } from '../src/engine/pdfmap.ts';
-import { resolveTarget, union } from '../src/engine/targets.ts';
+import { resolveTarget, union, onBoundary } from '../src/engine/targets.ts';
 
 const dir = new URL('../eval/resolver/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -31,7 +31,9 @@ for (const id of Object.keys(answers)) {
 // ---------- the methods ----------
 // A copy of resolveTarget's text search with each step behind a switch. With every switch on it must give exactly
 // what resolveTarget gives; that is checked below on every target before any number is reported.
-const ALL = { cutout: true, rows: true, loose: true, pageFirst: true, normalise: true };
+const ALL = { cutout: true, rows: true, loose: true, pageFirst: true, normalise: true, boundaries: true, ambiguity: true };
+// The resolver as tagged in v0.1.0 (before the review of 27 November 2026): no word or number boundaries, first match wins.
+const V010 = { ...ALL, boundaries: false, ambiguity: false };
 function variant(doc, target, currentPage, o) {
   const norm = o.normalise
     ? (s) => s.normalize('NFKC').replace(/[‐-―−]/g, '-').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
@@ -45,13 +47,26 @@ function variant(doc, target, currentPage, o) {
     const page = doc.pages[n - 1];
     const q = norm(quote), ql = loose(quote);
     if (!ql) continue;
+    let hits = [];
     for (const b of page.blocks) {
-      const t = norm(b.text), i = t.indexOf(q);
-      if (i >= 0) {
-        if (!o.cutout || q.length >= t.length - 1) return { page: n, box: b.box, text: b.text, refs: [b.id] };
-        const cw = b.box.w / Math.max(t.length, 1);
-        return { page: n, box: { x: b.box.x + i * cw, y: b.box.y, w: Math.max(q.length * cw, b.box.h * 0.6), h: b.box.h }, text: b.text.slice(i, i + q.length), refs: [b.id] };
+      const t = norm(b.text);
+      for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) {
+        if (o.boundaries && !onBoundary(t, i, q.length)) continue;
+        hits.push({ b, i });
+        if (!o.ambiguity) break;
       }
+      if (!o.ambiguity && hits.length) break;
+    }
+    if (o.ambiguity) {
+      const whole = hits.filter(({ b }) => q.length >= norm(b.text).length - 1);
+      if (hits.length > 1 && whole.length === 1) hits = whole;
+      if (hits.length > 1) return { error: 'ambiguous' };
+    }
+    if (hits.length) {
+      const { b, i } = hits[0], t = norm(b.text);
+      if (!o.cutout || q.length >= t.length - 1) return { page: n, box: b.box, text: b.text, refs: [b.id] };
+      const cw = b.box.w / Math.max(t.length, 1);
+      return { page: n, box: { x: b.box.x + i * cw, y: b.box.y, w: Math.max(q.length * cw, b.box.h * 0.6), h: b.box.h }, text: b.text.slice(i, i + q.length), refs: [b.id] };
     }
     if (o.rows) for (const row of page.rows) for (let s = 0; s < row.length; s++) {
       let acc = '';
@@ -61,7 +76,11 @@ function variant(doc, target, currentPage, o) {
         if (acc.length > ql.length * 3) break;
       }
     }
-    if (o.loose) for (const b of page.blocks) if (loose(b.text).includes(ql)) return { page: n, box: b.box, text: b.text, refs: [b.id] };
+    if (o.loose) {
+      const loosely = page.blocks.filter((b) => loose(b.text).includes(ql));
+      if (o.ambiguity && loosely.length > 1) return { error: 'ambiguous' };
+      if (loosely.length) return { page: n, box: loosely[0].box, text: loosely[0].text, refs: [loosely[0].id] };
+    }
   }
   return { error: 'not found' };
 }
@@ -74,6 +93,9 @@ function plainMatch(doc, target) {
 const METHODS = {
   resolver: (doc, t) => resolveTarget(doc, t, t.page),
   'plain match': (doc, t) => plainMatch(doc, t),
+  'resolver as in v0.1.0': (doc, t) => variant(doc, t, t.page, V010),
+  'without boundaries': (doc, t) => variant(doc, t, t.page, { ...ALL, boundaries: false }),
+  'without ambiguity check': (doc, t) => variant(doc, t, t.page, { ...ALL, ambiguity: false }),
   'without cut-out': (doc, t) => variant(doc, t, t.page, { ...ALL, cutout: false }),
   'without rows': (doc, t) => variant(doc, t, t.page, { ...ALL, rows: false }),
   'without loose match': (doc, t) => variant(doc, t, t.page, { ...ALL, loose: false }),

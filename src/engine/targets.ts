@@ -24,35 +24,61 @@ export const asTarget = (t: unknown, p?: unknown): Target => {
 };
 
 export type Resolved = { page: number; box: Box; text: string; refs: string[] } | { error: string };
+/** onlyPage: search that page and no other (used while the student moves the pages, so a mark never turns the page). */
+export type ResolveOptions = { onlyPage?: number };
 
-export function resolveTarget(doc: DocData, target: Target, currentPage: number): Resolved {
+export function resolveTarget(doc: DocData, target: Target, currentPage: number, opts: ResolveOptions = {}): Resolved {
   const refs = (target.ref ?? '').split(/[\s,+]+/).filter(Boolean);
   if (refs.length) {
     const found = refs.map((r) => doc.pages.flatMap((p) => p.blocks).find((b) => b.id === r)).filter((b): b is Block => !!b);
-    if (found.length && found.every((b) => b.page === found[0].page)) return { page: found[0].page, box: union(found.map((b) => b.box)), text: found.map((b) => b.text).join(' '), refs: found.map((b) => b.id) };
+    // Every id must exist and share one page; a partial set is not the target that was named.
+    if (found.length === refs.length && found.every((b) => b.page === found[0].page)) {
+      if (opts.onlyPage && found[0].page !== opts.onlyPage) return { error: `Block ${refs.join('+')} is on page ${found[0].page}; the student moves the pages, so mark only page ${opts.onlyPage}.` };
+      return { page: found[0].page, box: union(found.map((b) => b.box)), text: found.map((b) => b.text).join(' '), refs: found.map((b) => b.id) };
+    }
   }
-  const quote = target.text?.trim();
+  // A ref that names no block ("9.18" said as a price) is read as the words themselves.
+  const quote = (target.text ?? (refs.length ? target.ref : ''))?.trim();
   if (!quote) return { error: 'Name the target by its block id or its exact words.' };
-  const order = [target.page ?? currentPage, ...doc.pages.map((p) => p.n)].filter((n, i, a) => n >= 1 && n <= doc.pages.length && a.indexOf(n) === i);
-  for (const n of order) {
+  const order = opts.onlyPage ? [opts.onlyPage] : [target.page ?? currentPage, ...doc.pages.map((p) => p.n)];
+  for (const n of order.filter((n, i, a) => n >= 1 && n <= doc.pages.length && a.indexOf(n) === i)) {
     const hit = findOnPage(doc.pages[n - 1], quote);
     if (hit) return hit;
   }
-  return { error: `“${quote}” is not on the slides. Use the words exactly as the slide shows them.` };
+  return { error: opts.onlyPage ? `“${quote}” is not on page ${opts.onlyPage}, and the student moves the pages.` : `“${quote}” is not on the slides. Use the words exactly as the slide shows them.` };
+}
+
+const ALNUM = /[\p{L}\p{N}]/u;
+/** The match at t[i, i+len) starts and ends on a word or number boundary: "5" is not inside "50", "fee" not inside "feet". */
+export function onBoundary(t: string, i: number, len: number): boolean {
+  const q = t.slice(i, i + len), before = t[i - 1] ?? '', after = t[i + len] ?? '';
+  const numberGoesOn = (c: string, next: string) => /[.,]/.test(c) && /\d/.test(next);
+  if (ALNUM.test(q[0] ?? '') && (ALNUM.test(before) || (/\d/.test(q[0]) && numberGoesOn(before, t[i - 2] ?? '')))) return false;
+  if (ALNUM.test(q.at(-1) ?? '') && (ALNUM.test(after) || (/\d/.test(q.at(-1)!) && numberGoesOn(after, t[i + len + 1] ?? '')))) return false;
+  return true;
+}
+/** Every start index of q in t that sits on boundaries. */
+function boundedHits(t: string, q: string): number[] {
+  const out: number[] = [];
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) if (onBoundary(t, i, q.length)) out.push(i);
+  return out;
 }
 
 function findOnPage(page: PageInfo, quote: string): Resolved | null {
   const q = norm(quote), ql = loose(quote);
   if (!ql) return null;
-  // 1. Inside one block: cut out the matching span by character share.
-  for (const b of page.blocks) {
-    const t = norm(b.text);
-    const i = t.indexOf(q);
-    if (i >= 0) {
-      if (q.length >= t.length - 1) return { page: page.n, box: b.box, text: b.text, refs: [b.id] };
-      const cw = b.box.w / Math.max(t.length, 1);
-      return { page: page.n, box: { x: b.box.x + i * cw, y: b.box.y, w: Math.max(q.length * cw, b.box.h * 0.6), h: b.box.h }, text: b.text.slice(i, i + q.length), refs: [b.id] };
-    }
+  // 1. Inside one block: cut out the matching span by character share. Words that appear in two places on the page
+  // are ambiguous: refuse rather than guess (a wrong mark is worse than none), unless exactly one block is those words.
+  let hits = page.blocks.flatMap((b) => boundedHits(norm(b.text), q).map((i) => ({ b, i })));
+  // A block that is exactly these words beats the same words inside a longer line ("Left per bag" vs a sentence).
+  const whole = hits.filter(({ b }) => q.length >= norm(b.text).length - 1);
+  if (hits.length > 1 && whole.length === 1) hits = whole;
+  if (hits.length > 1) return { error: `“${quote}” appears ${hits.length} times on page ${page.n}; name the block id instead.` };
+  if (hits.length === 1) {
+    const { b, i } = hits[0], t = norm(b.text);
+    if (q.length >= t.length - 1) return { page: page.n, box: b.box, text: b.text, refs: [b.id] };
+    const cw = b.box.w / Math.max(t.length, 1);
+    return { page: page.n, box: { x: b.box.x + i * cw, y: b.box.y, w: Math.max(q.length * cw, b.box.h * 0.6), h: b.box.h }, text: b.text.slice(i, i + q.length), refs: [b.id] };
   }
   // 2. Across a row (a table line such as "Card fees and support $1.25").
   for (const row of page.rows) {
@@ -68,8 +94,10 @@ function findOnPage(page: PageInfo, quote: string): Resolved | null {
       }
     }
   }
-  // 3. Loose match in one block (punctuation or spacing differs).
-  for (const b of page.blocks) if (loose(b.text).includes(ql)) return { page: page.n, box: b.box, text: b.text, refs: [b.id] };
+  // 3. Loose match in one block (punctuation or spacing differs); only when exactly one block matches.
+  const loosely = page.blocks.filter((b) => loose(b.text).includes(ql));
+  if (loosely.length > 1) return { error: `“${quote}” loosely matches ${loosely.length} blocks on page ${page.n}; name the block id instead.` };
+  if (loosely.length === 1) return { page: page.n, box: loosely[0].box, text: loosely[0].text, refs: [loosely[0].id] };
   return null;
 }
 
