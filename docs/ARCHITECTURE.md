@@ -69,9 +69,10 @@ Guards in code, each covered by a test unless marked:
 - the resolver refuses words that appear twice on a page (unless one block is exactly those words), and matches numbers and words only on their boundaries ("5" is not inside "50");
 - it never marks during the greeting (waits until the student has spoken once) and never marks twice (`freshTargets`); it keeps out of the way for 8 seconds after the voice used a screen tool itself (checked before asking and again when the answer arrives);
 - one plan at a time: a sentence that triggers while a plan is in flight gets none of its own;
+- it does not hand over an answer: while a question is being asked (the plan makes one current, or the words so far end in "?") and the examiner has not yet said a figure, lines carrying figures stay unmarked and are logged as `withheld` (`answerTargets` in `penPlan.ts`). Once the examiner names a figure, it is talking about the numbers, so the pen may show them. Replayed on the 20 logged pen marks, it withholds the one that showed an answer and none of the 14 on the point;
 - numbered underlines after the first wait until the examiner's transcript says them as a whole word (`reveals.ts`: its number, its ordinal, a figure or a key word of the target), or until a deadline of 0.9 s per item plus 0.6 s. This follows the text, not the audio.
 
-Rules in the prompt only (not enforced by code, not tested): mark only what the examiner is asking about right now; never write a result the student has not said; on the board, reproduce only the student's own working.
+Rules in the prompt only (not enforced by code, not tested): mark only what the examiner is asking about right now (the answer guard above covers the figures case); never write a result the student has not said; on the board, reproduce only the student's own working.
 
 The voice keeps the acts that need its judgement: noting evidence (`note_moment`), reading the student's ink (`look_at_their_ink`: one image to a vision model, only then), drawing on the board when asked, going back to slides, clearing its marks, ending the exam.
 

@@ -154,7 +154,7 @@ node tools/probe-offline.mjs your.pdf 'the words as printed' 'Card fees $0.82'
 ```
 
 The one rule worth keeping if you adapt it: the model names words, never coordinates. Coordinates come from the PDF.
-On the labelled set the resolver put 91 of 97 marks on the right words and never marked text that was not there;
+On the labelled set the resolver put 93 of 97 marks on the right words, none in the wrong place, and never marked text that was not there;
 see the limits below for where it fails.
 
 ## Repository layout
@@ -181,7 +181,7 @@ Read these before relying on anything here.
 
 - **Not a grading tool.** The evaluation is a draft for a person; the examiner never gives marks and nothing counts until a professor approves it. Using it for real grades needs your own validation and policy.
 - **Live voice was not exercised in this release.** The extraction was checked with offline tests and a headless browser only. The three voice adapters and the Phonic relay come from a private prototype where they were run against the live APIs in autumn 2026, but they were not re-run after extraction. Provider APIs and model ids change; expect to adjust `server/openai.mjs`, `src/engine/voice/` and the model ids in `.env.example`.
-- **Voice models don't point on their own in spoken conversation.** They do act on the page when the action answers the person (the voice wrote a note on a slide and drew on the board), and on typed turns the OpenAI voices did call `circle`. But in 55 logged prototype calls (113 minutes) no voice circled, underlined or pointed at anything on its own, including 7 Phonic exams where those tools were offered and asked for. That is why a separate pen director drives the screen. It costs a helper call per examiner utterance (well under a cent a minute) and a mark appears a median 2.2 s after the director is asked (90th percentile 3.7 s). Forcing tool calls (`tool_choice: "required"`) was not tried. The logged numbers are in [docs/evidence/live-runs-2026-11.md](docs/evidence/live-runs-2026-11.md); run `npm run runs` on your own calls.
+- **Voice models don't point on their own in spoken conversation.** They do act on the page when the action answers the person (the voice wrote a note on a slide and drew on the board), and on typed turns the OpenAI voices did call `circle`. But in 55 logged prototype calls (113 minutes) no voice circled, underlined or pointed at anything on its own, including 7 Phonic exams where those tools were offered and asked for. That is why a separate pen director drives the screen. It costs a helper call per examiner utterance (well under a cent a minute) and a plan comes back a median 2.2 s after the director is asked (90th percentile 3.7 s); 11 of 13 timed marks appeared while the reply was still playing. Forcing tool calls (`tool_choice: "required"`) was not tried. The logged numbers are in [docs/evidence/live-runs-2026-11.md](docs/evidence/live-runs-2026-11.md); run `npm run runs` on your own calls.
 - **Targets must exist as text.** The document engine reads the PDF text layer. Scans and image-only slides cannot be pointed at (the image-only copy in `eval/resolver` refuses all 10 of its targets).
 - **Words that run onto the next line are not found.** Each printed line is its own block, so a phrase broken by a line wrap is refused.
 - **A short value printed twice on one page lands on the first one.** In the weekly table, "14.5", "5" and "0" were marked in the wrong row.

@@ -34,8 +34,8 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.jsonl'))) {
     const next = L.slice(i + 1).find((x) => x.kind === 'phonic_player' && x.data?.state === 'playing');
     if (next && next.wall - l.wall < 10_000) replyGaps.push(next.wall - l.wall);
   });
-  // When each pen mark appeared against the audio of the sentence that triggered it (Phonic only: its player events
-  // are logged). Sentence audio = first playback after the student's last end-of-speech event before the plan was
+  // When each pen mark appeared against the audio of the reply it was planned from (Phonic only: its player events
+  // are logged). Reply audio = first playback after the student's last end-of-speech event before the plan was
   // asked, until the player next reports it has finished. Negative 'beforeEnd' = the mark appeared while it played.
   const markTiming = [];
   const penWhen = pens.map((p) => ({ asked: p.wall - (p.ms ?? 0), done: p.wall, drew: p.plan?.action && p.plan.action !== 'none' }));
@@ -79,8 +79,8 @@ const group = (name, cs) => {
     replyGapMsMedian: pct(gaps, 0.5), replyGapMsP90: pct(gaps, 0.9), replyGapN: gaps.length,
     logsWithoutEnd: cs.filter((c) => !c.hasEnd).length,
     penMarks: cs.reduce((a, c) => a + c.penMarks, 0), drawingPlansWithMark: cs.reduce((a, c) => a + c.drawingPlansWithMark, 0),
-    marksTimed: timing.length, marksWhileSentencePlayed: timing.filter((t) => t.beforeEnd < 0).length,
-    markAfterSentenceStartMsMedian: pct(timing.map((t) => t.afterStart), 0.5),
+    marksTimed: timing.length, marksWhileReplyPlayed: timing.filter((t) => t.beforeEnd < 0).length,
+    markAfterReplyStartMsMedian: pct(timing.map((t) => t.afterStart), 0.5),
   };
 };
 
@@ -102,7 +102,7 @@ const show = (g) => {
   console.log(`  pen director: ${g.penPlans} plans, ${g.penPlansThatDrew} drew; ${g.marksInLedger} marks in the ledger`);
   if (g.penN) console.log(`  pen latency: median ${g.penMsMedian} ms, p90 ${g.penMsP90} ms (n=${g.penN})`);
   console.log(`  ${g.drawingPlansWithMark} of ${g.penPlansThatDrew} drawing plans left a mark (${g.penMarks} pen marks); ${g.logsWithoutEnd} logs have no end event (tab closed or last write lost)`);
-  if (g.marksTimed) console.log(`  pen marks timed against their sentence's audio: ${g.marksWhileSentencePlayed} of ${g.marksTimed} appeared while it played; median ${g.markAfterSentenceStartMsMedian} ms after it began`);
+  if (g.marksTimed) console.log(`  pen marks timed against their reply's audio: ${g.marksWhileReplyPlayed} of ${g.marksTimed} appeared while it played; median ${g.markAfterReplyStartMsMedian} ms after it began`);
   if (g.replyGapN) console.log(`  reply gap after the provider's end-of-speech event: median ${g.replyGapMsMedian} ms, p90 ${g.replyGapMsP90} ms (n=${g.replyGapN})`);
 };
 console.log(`Call logs in ${dir}`);

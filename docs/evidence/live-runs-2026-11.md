@@ -28,15 +28,17 @@ loss" in the report). Counts from those calls are a floor.
 
 ### When the marks appeared
 
-GPT-Live calls log no player events, so only Phonic marks can be timed. For each pen mark, the sentence that
-triggered it is the first audio the page played after the student's last end-of-speech event, until the player next
-reported it had finished. 11 of the 13 timed marks appeared while that sentence was still playing, a median 5.9 s
-after it began; the other 2 appeared 0.2 s and 3.8 s after it ended. This is sentence-level timing: the logs have no
+GPT-Live calls log no player events, so only Phonic marks can be timed. For each pen mark, the reply it was planned
+from is the first audio the page played after the student's last end-of-speech event, until the player next
+reported it had finished. 11 of the 13 timed marks appeared while that reply was still playing, a median 5.9 s
+after it began; the other 2 appeared 0.2 s and 3.8 s after it ended. This is reply-level timing: the logs have no
 word timestamps, so we cannot say whether a mark landed before or after the particular words it marks.
+
+A mark here is one logged mark event, one per tool call: an underline of three lines counts once.
 
 ### Were the marks right? (labelled 27 November 2026)
 
-The 20 director marks were labelled from the logged text (the sentence that triggered the plan, the student's line
+The 20 director mark events were labelled from the logged text (the sentence that triggered the plan, the student's line
 before it, the marked words). One labeller, the coding agent that drafted the report, not blind to the design; the
 list with call ids is kept with the private logs because the marked words come from a third-party deck.
 
@@ -50,8 +52,11 @@ list with call ids is kept with the private logs because the marked words come f
 
 The answer-giving mark: the examiner asked how the business makes money per ride and what it takes to break even,
 and the pen underlined the slide's per-ride contribution line and its break-even line. The pen's prompt asks it to
-mark only what the examiner is asking the student to look at; nothing in code stops it from marking an answer. Plans
-that drew nothing (64 of 90) were not labelled.
+mark only what the examiner is asking the student to look at. Since v0.2.0 a code guard covers this case
+(`answerTargets`, docs/ARCHITECTURE.md): while the examiner is asking and has not yet said a figure, lines carrying
+figures stay unmarked. Replayed on the logged plans and their words, it withholds both lines of the answer-giving
+mark and none of the 14 marks on the point. The 64 plans that asked for no mark were not labelled; of the 26 that
+asked for one, 20 left a mark, 4 found it already marked and 2 were refused.
 
 ### Was the page lock ever needed?
 

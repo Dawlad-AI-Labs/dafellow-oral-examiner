@@ -81,3 +81,18 @@ test('reveals: keys match whole words only ("one" is not in "money", "5" not in 
   const pending: Reveal[] = [{ id: 'a', keys: ['two', 'second'], deadline: 10_000 }];
   assert.deepEqual(takeDueReveals(pending, 'between the network and the money', 0), []);
 });
+
+test('answer guard: while asking, figures stay unmarked until the examiner names one', async () => {
+  const { answerTargets, figures } = await import('../src/engine/penPlan.ts');
+  assert.deepEqual(figures('$550k a month, 20,000 rides, 40%'), [550000, 20000, 40]);
+  assert.deepEqual(figures('a hundred billion dollar market, five cities, twenty-five dollars'), [100e9, 5, 25]);
+  const asking = { question: { index: 2, status: 'current' as const } };
+  const lines = [{ target: '4.6', text: 'Left per bag $5.48' }, { target: 'Costs come off one by one', text: 'Costs come off one by one' }];
+  // The examiner asks for the number before naming any: the line with the figure is the student's to find.
+  assert.deepEqual(answerTargets(asking, 'So walk me through it: what is left per bag once the costs come off', lines), ['4.6']);
+  // Once the examiner names a figure, it is talking about the numbers, so the pen may show them.
+  assert.deepEqual(answerTargets(asking, 'You have eighteen dollars a bag; what is left once the costs come off', lines), []);
+  // Not asking (no current question, no question mark): the guard stays out of it.
+  assert.deepEqual(answerTargets({ question: null }, 'Here the costs come off one by one', lines), []);
+  assert.deepEqual(answerTargets({ question: null }, 'What is left per bag?', lines), ['4.6']);
+});

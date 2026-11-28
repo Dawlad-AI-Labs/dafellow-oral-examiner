@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T00:39:52.092Z",
+ "generated": "2026-11-28T04:09:09.750Z",
  "targets": 110,
  "withAnswer": 97,
  "methods": {
@@ -1203,14 +1203,14 @@
  ],
  "timing": {
   "resolveMicroseconds": {
-   "median": 9.6,
-   "p95": 78.8
+   "median": 9.7,
+   "p95": 80.7
   },
   "mapMilliseconds": {
-   "harbourline-slides": 12.6,
-   "harbourline-scan": 1,
-   "reading-groups-report": 9,
-   "weekly-sheet": 4.9
+   "harbourline-slides": 11,
+   "harbourline-scan": 0.8,
+   "reading-groups-report": 9.8,
+   "weekly-sheet": 4.8
   },
   "node": "v24.18.1",
   "platform": "darwin arm64"

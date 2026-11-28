@@ -5,6 +5,7 @@
 // Voice models proved unreliable at doing this themselves mid-conversation (both GPT-Live and Realtime asked
 // good questions and drew nothing), so the screen no longer depends on their tool discipline.
 import { call, getStageDoc } from './call';
+import { resolveTarget } from './targets';
 import { boardText } from './board';
 import { runTool } from './tools';
 import { api } from './look';
@@ -13,7 +14,7 @@ import { slog } from './sessionlog';
 import type { Activity } from './records';
 import { helper } from './engineConfig';
 import { voiceActedAt, setStudentMovesPages, studentMovesPages } from './tools';
-import { buildPenContext, freshTargets, normalizePlan, shouldPlan, PEN_RULES, PEN_SCHEMA, type PenPlan } from './penPlan';
+import { answerTargets, buildPenContext, freshTargets, normalizePlan, shouldPlan, PEN_RULES, PEN_SCHEMA, type PenPlan } from './penPlan';
 
 /** The session tells the director which activity is running. When the student moves the pages, the tools refuse
  * any mark that would turn the page (tools.ts onSlide), and the pen never asks for a page change. */
@@ -52,8 +53,8 @@ async function plan(spoken: string, who: 'examiner' | 'student') {
     const ms = Math.round(performance.now() - started);
     const why = stale(before, askedAt);
     if (why) { slog('pen_stale', { heard: who, words: spoken, ms, plan: json, why }); return; }
-    await act(json);
-    slog('pen', { heard: who, words: spoken, ms, plan: json });
+    const withheld = await act(json, spoken);
+    slog('pen', { heard: who, words: spoken, ms, plan: json, ...(withheld.length ? { withheld } : {}) });
     console.debug('[pen]', ms + 'ms', JSON.stringify(json));
   } catch (e) {
     slog('pen_failed', { words: spoken, error: (e as Error).message });
@@ -61,7 +62,8 @@ async function plan(spoken: string, who: 'examiner' | 'student') {
   } finally { busy = false; }
 }
 
-async function act(p: PenPlan) {
+/** Carries out a plan. Returns the targets withheld because they would show an answer being asked for. */
+async function act(p: PenPlan, spoken: string): Promise<string[]> {
   const s = call.get();
   if (p.question && p.question.index >= 1 && p.question.index <= s.questions.length) {
     const q = s.questions[p.question.index - 1];
@@ -78,21 +80,30 @@ async function act(p: PenPlan) {
       ...(b.bars ? { bars: b.bars } : {}), ...(b.math ? { math: [...call.get().board.math, ...b.math].filter((m, i, a) => a.indexOf(m) === i).slice(-4) } : {}),
       ...(b.flow ? { flow: b.flow.map((text) => ({ text })) } : {}), ...(b.circle ? { circle: b.circle } : {}),
     });
-    return;
+    return [];
   }
   if (p.slide && p.slide !== call.get().page && !theyMovePages()) await runTool('show_slide', { page: p.slide });
   const page = call.get().page;
-  if (!p.targets.length || p.action === 'none') return;
-  // Never mark again what is already marked on this slide.
+  if (!p.targets.length || p.action === 'none') return [];
   const doc = getStageDoc();
+  // Never mark the answer to the question being asked: a line with a figure the examiner has not said stays unmarked.
+  let withheld: string[] = [];
+  if (doc) {
+    const lines = p.targets.map((t) => { const r = resolveTarget(doc, /^\d+\.\d+/.test(t) ? { ref: t } : { text: t }, page); return { target: t, text: 'error' in r ? t : r.text }; });
+    withheld = answerTargets(p, spoken, lines);
+    p.targets = p.targets.filter((t) => !withheld.includes(t));
+    if (!p.targets.length) return withheld;
+  }
+  // Never mark again what is already marked on this slide.
   if (doc && p.action !== 'point') {
     const fresh = freshTargets(doc, call.get().marks, p.targets, page);
-    if (!fresh.length) { await runTool('point_at', { target: p.targets[0], page }); return; }
+    if (!fresh.length) { await runTool('point_at', { target: p.targets[0], page }); return withheld; }
     p.targets = fresh;
   }
   if (p.action === 'circle') await runTool('circle', { target: p.targets[0], page, ...(p.note ? { note: p.note } : {}) });
   else if (p.action === 'underline') await runTool('underline', { items: p.targets, numbered: p.targets.length > 1, page });
   else if (p.action === 'point') await runTool('point_at', { target: p.targets[0], page });
+  return withheld;
 }
 
 /** Called with the examiner's utterance so far (`id` numbers utterances). Plans once per utterance: a clause in, or at its end. */

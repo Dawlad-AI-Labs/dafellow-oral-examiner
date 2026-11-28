@@ -148,3 +148,40 @@ export function freshTargets(doc: DocData, marks: Mark[], targets: string[], pag
     return 'error' in r || !mine.some((m) => Math.abs(m.box!.x - r.box.x) < 8 && Math.abs(m.box!.y - r.box.y) < 8);
   });
 }
+
+// ---- Don't hand over the answer. "Show before you ask" means showing what the question is about, which the
+// examiner names. If the examiner is asking and has not said a single figure yet, the figures on the slide are what
+// the student is being asked to find, so the pen leaves lines with figures unmarked until the examiner names one.
+
+const SMALL: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const SCALE: Record<string, number> = { hundred: 100, thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, mm: 1e6, billion: 1e9, bn: 1e9, b: 1e9 };
+
+/** Every number in a piece of text, as values (spoken words too, unless `spelled` is false; slide lines use digits only, so "one by one" is not a figure): "$550k" → 550000, "20,000" → 20000, "five cities" → 5, "twenty thousand" → 20000. */
+export function figures(text: string, spelled = true): number[] {
+  const out: number[] = [];
+  const t = text.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, '$1');
+  const digit = /(\d+(?:\.\d+)?)\s*(k|mm|m|bn|b|thousand|million|billion)?(?![a-z])/g;
+  for (let m; (m = digit.exec(t));) out.push(Number(m[1]) * (m[2] ? SCALE[m[2]] : 1));
+  if (!spelled) return out;
+  // Spelled-out numbers ("twenty thousand", "a hundred billion", "five"), read word by word.
+  let cur = 0, total = 0, any = false;
+  const flush = () => { if (any) out.push(total + cur); cur = 0; total = 0; any = false; };
+  for (const w of t.split(/[^a-z]+/)) {
+    if (w in SMALL) { cur += SMALL[w]; any = true; }
+    else if (w === 'hundred') { cur = (any ? cur : 1) * 100; any = true; }
+    else if (w === 'thousand' || w === 'million' || w === 'billion') { total += (any ? cur || 1 : 1) * SCALE[w]; cur = 0; any = true; }
+    else if (any && w === 'and') continue;
+    else flush();
+  }
+  flush();
+  return out;
+}
+
+/** Which targets to withhold because marking them would show the student figures the examiner is asking for.
+ * Applies while a question is being asked (the plan makes one current, or the words so far end in a question mark)
+ * and only while the examiner has said no figure: once it names one, it is talking about the numbers, not asking for them. */
+export function answerTargets(plan: Pick<PenPlan, 'question'>, spoken: string, lines: { target: string; text: string }[]): string[] {
+  const asking = plan.question?.status === 'current' || /\?\s*$/.test(spoken.trim());
+  if (!asking || figures(spoken).length) return [];
+  return lines.filter((l) => figures(l.text, false).length > 0).map((l) => l.target);
+}
