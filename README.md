@@ -4,7 +4,7 @@
 
 An open-source reference implementation of real-time, document-grounded AI oral examination and tutoring.
 
-**Status: Research preview.** It shows how to build the engine, and it is not production ready. The engineering write-up (why drawing runs in a separate model, the alternatives, cost and latency) is technical report DL-TR-261127, published separately; the link goes here at release. See also [Limits and known failures](#limits-and-known-failures).
+**Status: Research preview.** It shows how to build the engine, and it is not production ready. The engineering write-up (why drawing runs in a separate model, the alternatives, cost and latency) is technical report DL-TR-261127, [On-Screen Actions Without Voice Tool Calls](https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls) (DOI [10.5281/zenodo.24618901](https://doi.org/10.5281/zenodo.24618901)). See also [Limits and known failures](#limits-and-known-failures).
 
 The banner shows the original prototype with demonstration identities. This extraction ships the synthetic Northwind Roasters deck described below.
 
