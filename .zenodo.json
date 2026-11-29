@@ -1,0 +1,32 @@
+{
+  "title": "DaFellow Oral Examiner: reference implementation of on-screen actions without voice tool calls",
+  "upload_type": "software",
+  "description": "<p>Reference implementation of a real-time voice agent (OpenAI Realtime, GPT-Live or Phonic) that highlights, underlines and circles the words it is talking about on a shared PDF without the voice model calling a tool. A second, text-only model plans the marks from the voice's streaming transcript, and code resolves the words it names to boxes on the page, so no model outputs coordinates.</p><p><code>npm test</code> runs the offline tests with no key. Research preview: it shows how to build the engine, and it is not production ready.</p><p>The engineering write-up is technical report DL-TR-261127, <a href=\"https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls\">On-Screen Actions Without Voice Tool Calls</a> (DOI <a href=\"https://doi.org/10.5281/zenodo.24618900\">10.5281/zenodo.24618900</a>).</p>",
+  "creators": [
+    {
+      "name": "Dawlad, Aly",
+      "affiliation": "Da Applied AI Lab",
+      "orcid": "0009-0000-4893-8506"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "voice agent",
+    "real-time",
+    "speech-to-speech",
+    "tool calling",
+    "PDF annotation",
+    "OpenAI Realtime",
+    "GPT-Live",
+    "Phonic"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.24618900",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-report",
+      "scheme": "doi"
+    }
+  ]
+}
