@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { mapPdf } from '../src/engine/pdfmap.ts';
-import { resolveTarget } from '../src/engine/targets.ts';
+import { asTarget, resolveTarget } from '../src/engine/targets.ts';
 import { buildPenContext, normalizePlan, shouldPlan, answerTargets, PEN_RULES, PEN_SCHEMA } from '../src/engine/penPlan.ts';
 
 const args = process.argv.slice(2);
@@ -46,7 +46,7 @@ if (plan.rejected) console.log(`   Rejected as a whole: ${plan.rejected}. Nothin
 
 const at = plan.slide ?? page;
 const lines = plan.targets.map((t) => {
-  const r = resolveTarget(doc, /^\d+\.\d+$/.test(t) ? { ref: t } : { text: t }, at);
+  const r = resolveTarget(doc, asTarget(t, at), at);
   return { target: t, r, text: 'error' in r ? t : r.text };
 });
 // --exam adds the examiner's fallback for questions without a list: while asking, figures stay unmarked until one is said.

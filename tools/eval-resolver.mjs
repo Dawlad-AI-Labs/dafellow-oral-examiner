@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { mapPdf } from '../src/engine/pdfmap.ts';
-import { resolveTarget, union, onBoundary } from '../src/engine/targets.ts';
+import { resolveTarget, union, onBoundary, exactSpan } from '../src/engine/targets.ts';
 
 const dir = new URL('../eval/resolver/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -34,7 +34,7 @@ for (const id of Object.keys(answers)) {
 const ALL = { cutout: true, rows: true, loose: true, pageFirst: true, normalise: true, boundaries: true, ambiguity: true };
 // The resolver as tagged in v0.1.0 (before the review of 27 November 2026): no word or number boundaries, first match wins.
 const V010 = { ...ALL, boundaries: false, ambiguity: false };
-function variant(doc, target, currentPage, o) {
+function legacyVariant(doc, target, currentPage, o) {
   const norm = o.normalise
     ? (s) => s.normalize('NFKC').replace(/[‐-―−]/g, '-').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
     : (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -84,6 +84,41 @@ function variant(doc, target, currentPage, o) {
   }
   return { error: 'not found' };
 }
+// Current resolver text path, with independent feature switches; fidelity checked below.
+function variant(doc, target, currentPage, o) {
+  const norm = s => (o.normalise ? s.normalize('NFKC').replace(/[‐-―−]/g, '-').replace(/([+-])[$£€](?=\d)/g, '$1').replace(/[’‘]/g, "'") : s).replace(/\s+/g, ' ').trim().toLowerCase();
+  const span = (t, q, from = 0) => {
+    if (!o.boundaries) return t.indexOf(q, from);
+    if (o.normalise) return exactSpan(t, q, from);
+    for (let i = t.indexOf(q, from); i >= 0; i = t.indexOf(q, i + 1)) if (onBoundary(t, i, q.length) && !(/^\d/.test(q) && /[+-]/.test(t[i - 1] ?? ''))) return i;
+    return -1;
+  };
+  const q = norm(target.text ?? '');
+  if (!q) return { error: 'empty' };
+  const order = target.page !== undefined ? [target.page] : o.pageFirst ? [currentPage, ...doc.pages.map(p => p.n)] : doc.pages.map(p => p.n);
+  for (const n of [...new Set(order)]) {
+    const page = doc.pages[n - 1]; if (!page) continue;
+    let hits = page.blocks.filter(b => span(norm(b.text), q) >= 0);
+    const whole = hits.filter(b => norm(b.text) === q);
+    if (o.ambiguity && whole.length === 1) hits = whole;
+    const rows = [];
+    if (o.rows) for (const row of page.rows) for (let a = 0; a < row.length; a++) for (let b = a + 1; b < row.length; b++) {
+      const parts = row.slice(a, b + 1);
+      if (norm(parts.map(b => b.text).join(' ')) === q) rows.push(parts);
+    }
+    if (o.ambiguity && hits.length + rows.length > 1) return { error: 'ambiguous' };
+    if (hits.length) {
+      const b = hits[0], t = norm(b.text), i = span(t, q);
+      if (o.ambiguity && span(t, q, i + 1) >= 0) return { error: 'repeated' };
+      if (!o.cutout) return { page: n, box: b.box, text: b.text, refs: [b.id] };
+      const cw = b.box.w / Math.max(t.length, 1), offsets = t.length === b.text.length ? b.charOffsets : undefined;
+      const left = offsets?.[i] ?? i * cw, right = offsets?.[i + q.length] ?? (i + q.length) * cw;
+      return { page: n, box: { x: b.box.x + left, y: b.box.y, w: right - left, h: b.box.h }, refs: [b.id] };
+    }
+    if (rows.length) { const parts = rows[0]; return { page: n, box: union(parts.map(b => b.box)), refs: parts.map(b => b.id) }; }
+  }
+  return { error: 'not found' };
+}
 // The boring baseline: first block, from page 1 on, whose text contains the words exactly. Whole block.
 function plainMatch(doc, target) {
   for (const p of doc.pages) for (const b of p.blocks) if (b.text.includes(target.text)) return { page: p.n, box: b.box, text: b.text, refs: [b.id] };
@@ -93,12 +128,11 @@ function plainMatch(doc, target) {
 const METHODS = {
   resolver: (doc, t) => resolveTarget(doc, t, t.page),
   'plain match': (doc, t) => plainMatch(doc, t),
-  'resolver as in v0.1.0': (doc, t) => variant(doc, t, t.page, V010),
+  'resolver as in v0.1.0': (doc, t) => legacyVariant(doc, t, t.page, V010),
   'without boundaries': (doc, t) => variant(doc, t, t.page, { ...ALL, boundaries: false }),
   'without ambiguity check': (doc, t) => variant(doc, t, t.page, { ...ALL, ambiguity: false }),
   'without cut-out': (doc, t) => variant(doc, t, t.page, { ...ALL, cutout: false }),
   'without rows': (doc, t) => variant(doc, t, t.page, { ...ALL, rows: false }),
-  'without loose match': (doc, t) => variant(doc, t, t.page, { ...ALL, loose: false }),
   'without current page first': (doc, t) => variant(doc, t, t.page, { ...ALL, pageFirst: false }),
   'without normalising text': (doc, t) => variant(doc, t, t.page, { ...ALL, normalise: false }),
 };

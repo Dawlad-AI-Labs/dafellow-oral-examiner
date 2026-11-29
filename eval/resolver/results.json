@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-28T04:09:09.750Z",
+ "generated": "2026-11-29T17:58:50.749Z",
  "targets": 110,
  "withAnswer": 97,
  "methods": {
   "resolver": {
-   "on the words": 93,
-   "too big": 2,
+   "on the words": 85,
+   "too big": 0,
    "wrong place": 0,
-   "refused": 2,
+   "refused": 12,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -31,64 +31,55 @@
    "of absent": 13
   },
   "without boundaries": {
-   "on the words": 93,
-   "too big": 2,
+   "on the words": 85,
+   "too big": 0,
    "wrong place": 0,
-   "refused": 2,
+   "refused": 12,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without ambiguity check": {
-   "on the words": 93,
-   "too big": 2,
+   "on the words": 85,
+   "too big": 0,
    "wrong place": 1,
-   "refused": 1,
+   "refused": 11,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without cut-out": {
-   "on the words": 73,
-   "too big": 22,
+   "on the words": 67,
+   "too big": 18,
    "wrong place": 0,
-   "refused": 2,
+   "refused": 12,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without rows": {
-   "on the words": 85,
-   "too big": 2,
-   "wrong place": 0,
-   "refused": 10,
-   "of present": 97,
-   "false marks": 0,
-   "of absent": 13
-  },
-  "without loose match": {
-   "on the words": 93,
+   "on the words": 77,
    "too big": 0,
    "wrong place": 0,
-   "refused": 4,
+   "refused": 20,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without current page first": {
-   "on the words": 86,
-   "too big": 2,
-   "wrong place": 7,
-   "refused": 2,
+   "on the words": 85,
+   "too big": 0,
+   "wrong place": 0,
+   "refused": 12,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without normalising text": {
-   "on the words": 92,
-   "too big": 3,
+   "on the words": 82,
+   "too big": 0,
    "wrong place": 0,
-   "refused": 2,
+   "refused": 15,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -117,12 +108,12 @@
     "n": 8
    },
    "on another page": {
-    "on the words": 6,
+    "refused": 6,
     "n": 6
    },
    "copied differently": {
-    "on the words": 11,
-    "too big": 2,
+    "on the words": 9,
+    "refused": 4,
     "n": 13
    },
    "not in the document": {
@@ -530,8 +521,8 @@
    "doc": "harbourline-slides",
    "say": "$1.40",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "$1.40",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "on the words"
   },
   {
@@ -539,8 +530,8 @@
    "doc": "harbourline-slides",
    "say": "$96.00",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "$96.00",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "on the words"
   },
   {
@@ -548,8 +539,8 @@
    "doc": "harbourline-slides",
    "say": "14,200 members",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "14,200 members",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "on the words"
   },
   {
@@ -557,8 +548,8 @@
    "doc": "harbourline-slides",
    "say": "Break-even at 18,500 members",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "Break-even at 18,500 members",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "on the words"
   },
   {
@@ -593,8 +584,8 @@
    "doc": "harbourline-slides",
    "say": "Break even at 18,500 members",
    "kind": "copied differently",
-   "resolver": "on the words",
-   "marked": "Break-even at 18,500 members",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "refused"
   },
   {
@@ -602,8 +593,8 @@
    "doc": "harbourline-slides",
    "say": "$ 0.41",
    "kind": "copied differently",
-   "resolver": "on the words",
-   "marked": "$0.41",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "refused"
   },
   {
@@ -612,7 +603,7 @@
    "say": "0.41",
    "kind": "copied differently",
    "resolver": "on the words",
-   "marked": "$0.41",
+   "marked": "0.41",
    "plain match": "on the words"
   },
   {
@@ -629,8 +620,8 @@
    "doc": "harbourline-slides",
    "say": "13 % sales tax",
    "kind": "copied differently",
-   "resolver": "too big",
-   "marked": "Prices include the 13% sales tax.",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "refused"
   },
   {
@@ -908,8 +899,8 @@
    "doc": "reading-groups-report",
    "say": "212 students",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "212 students",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "too big"
   },
   {
@@ -917,8 +908,8 @@
    "doc": "reading-groups-report",
    "say": "71% of the starting groups",
    "kind": "on another page",
-   "resolver": "on the words",
-   "marked": "71% of the starting groups",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "too big"
   },
   {
@@ -935,8 +926,8 @@
    "doc": "reading-groups-report",
    "say": "\"muddiest point\"",
    "kind": "copied differently",
-   "resolver": "too big",
-   "marked": "explained it to the others. The second was the “muddiest point” card, where each student wrote",
+   "resolver": "refused",
+   "marked": null,
    "plain match": "refused"
   },
   {
@@ -963,7 +954,7 @@
    "say": "keep groups to five students",
    "kind": "copied differently",
    "resolver": "on the words",
-   "marked": "Keep groups to five students.",
+   "marked": "Keep groups to five students",
    "plain match": "refused"
   },
   {
@@ -1203,14 +1194,14 @@
  ],
  "timing": {
   "resolveMicroseconds": {
-   "median": 9.7,
-   "p95": 80.7
+   "median": 14.8,
+   "p95": 108.3
   },
   "mapMilliseconds": {
-   "harbourline-slides": 11,
-   "harbourline-scan": 0.8,
-   "reading-groups-report": 9.8,
-   "weekly-sheet": 4.8
+   "harbourline-slides": 18.4,
+   "harbourline-scan": 4,
+   "reading-groups-report": 31.4,
+   "weekly-sheet": 9.9
   },
   "node": "v24.18.1",
   "platform": "darwin arm64"
