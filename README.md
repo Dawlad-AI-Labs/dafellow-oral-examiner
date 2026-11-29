@@ -226,4 +226,4 @@ Read these before relying on anything here.
 
 ## Licence
 
-MIT. Copyright (c) 2026 Aly Solamon. See [LICENSE](LICENSE).
+MIT. Copyright (c) 2026 Aly Dawlad. See [LICENSE](LICENSE).

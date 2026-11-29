@@ -17,19 +17,19 @@ keywords:
   - GPT-Live
   - Phonic
 authors:
-  - family-names: Solamon
+  - family-names: Dawlad
     given-names: Aly
     orcid: "https://orcid.org/0009-0000-4893-8506"
-    affiliation: "Dawlad Applied AI Lab"
+    affiliation: "Da Applied AI Lab"
 preferred-citation:
   type: report
   title: "On-Screen Actions Without Voice Tool Calls: A Planner That Follows a Voice Agent's Words"
   authors:
-    - family-names: Solamon
+    - family-names: Dawlad
       given-names: Aly
       orcid: "https://orcid.org/0009-0000-4893-8506"
   institution:
-    name: "Dawlad Applied AI Lab"
+    name: "Da Applied AI Lab"
   number: "DL-TR-261127"
   year: 2026
   doi: "10.5281/zenodo.24618900"

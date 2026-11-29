@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
-  "author": "Aly Solamon",
+  "author": "Aly Dawlad",
   "type": "module",
   "description": "Real-time voice agent that highlights, underlines and circles the words it is talking about on a shared PDF, without voice tool calls: a reference implementation (DaFellow Oral Examiner). Research preview.",
   "engines": {
