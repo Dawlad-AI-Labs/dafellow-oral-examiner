@@ -29,11 +29,11 @@ An **Attempt** is one call: its ledger, its marks, its board, its recording, and
 pdf.js extracts the text layer of each page (`pdfmap.ts`). Pieces on one baseline are joined into **blocks** with stable ids (`4.14` is page 4, block 14) and grouped into rows. `resolveTarget` (`targets.ts`) turns what the examiner names into a box on the page:
 
 1. a block id (`4.14`, or `4.9+4.10` for several on one page);
-2. a quote inside a block, cut out by character share (`$5.48` inside a longer line);
+2. a quote inside a block, cut out using glyph advances where available (character share otherwise) (`$5.48` inside a longer line);
 3. a quote spanning a table row (`Shipping -$4.20`, which is two blocks: label and value);
-4. a loose match when punctuation, spacing or case differ.
+4. normalized case, Unicode punctuation and spacing, with whole-word and signed-number boundaries. Competing quotes or decimal/block-id readings are refused.
 
-The current page is searched first, then the rest. Coordinates are in page units, so ink stays on the number at any window size. The model never guesses coordinates; it names words, and this code finds them. If the words are not on the page the tool answers with an error that says so, and the examiner is told to use the words as printed.
+An explicit page restricts the search to that page. Otherwise the current page is searched first, then the rest. Coordinates are in page units, so ink stays on the number at any window size. The model never guesses coordinates; it names words, and this code finds them. If the words are not on the page the tool answers with an error that says so, and the examiner is told to use the words as printed.
 
 The split matters for testing: `targets.ts` and `pdfmap.ts` use no DOM and no pdf.js runtime, so the tests and `tools/probe-offline.mjs` run the same code in Node. On the sample deck, 8 pages map to 95 blocks in about 60 ms in Node.
 
@@ -64,15 +64,15 @@ The examiner's words arrive as text ahead of the audio. Once per utterance (at i
 Guards in code, each covered by a test unless marked:
 
 - the answer is checked as a whole at run time (`rejectPlan`, `normalizePlan`): any malformed field turns the whole plan into "do nothing", with the reason logged, so a broken answer never half-applies. The server also asks the provider for strict JSON-schema output;
-- a plan is dropped if the screen moved, the call changed or the voice used its own screen tool while the pen was thinking (`stale` in `director.ts`; logged as `pen_stale`; not unit-tested, it needs the call store);
+- pending plans and reveals are discarded on participant input, interruption, a new utterance, a page or document change, call end, or a voice screen tool. `test/guards.mjs`, `test/round3.test.ts` and `test/release-compatibility.test.ts` exercise these paths with synthetic stores and transports;
 - when the activity says the student moves the pages, no mark from the voice or the pen can turn the page: `onSlide` in `tools.ts` resolves on the current page only (`resolveTarget(..., { onlyPage })`), and the pen never asks for a page change;
 - the resolver refuses words that appear twice on a page (unless one block is exactly those words), and matches numbers and words only on their boundaries ("5" is not inside "50");
 - it never marks during the greeting (waits until the student has spoken once) and never marks twice (`freshTargets`); it keeps out of the way for 8 seconds after the voice used a screen tool itself (checked before asking and again when the answer arrives);
-- one plan at a time: a sentence that triggers while a plan is in flight gets none of its own;
+- each utterance is admitted once, including across a director page change; a newer utterance supersedes pending work without waiting for the older helper;
 - it does not hand over an answer. A planned question can list what the student must find unaided (`protect` in the Activity JSON; the Northwind example protects the lifetime on slide 5). While that question is current, `onSlide` in `tools.ts` refuses any mark on it, from the voice or the pen, and the director drops it from its plan (`isProtected`, `answerTargets` in `penPlan.ts`, logged as `withheld`). For questions without a list the examiner turns on a fallback: while asking, before the examiner has said any figure, lines with figures stay unmarked. Replayed on the 20 logged pen marks, the fallback withholds the one that showed an answer and none of the 14 on the point; it is a fallback because it misses a protected figure once another figure was said, and holds back a figure the question is only about (both in `test/review-fixes.test.ts`);
 - numbered underlines after the first wait until the examiner's transcript says them as a whole word (`reveals.ts`: its number, its ordinal, a figure or a key word of the target), or until a deadline of 0.9 s per item plus 0.6 s. This follows the text, not the audio.
 
-Rules in the prompt only (not enforced by code, not tested): mark only what the examiner is asking about right now (the answer guard above covers the figures case); never write a result the student has not said; on the board, reproduce only the student's own working.
+Rules in the prompt only (not enforced by code, not tested): mark only what the examiner is asking about right now (the answer guard above covers the figures case); never write a result the student has not said; on the board, reproduce only the student's own working. Board math and flow spans, numeric titles, and bar values are checked against the triggering transcript; this does not prove semantic correctness.
 
 The voice keeps the acts that need its judgement: noting evidence (`note_moment`), reading the student's ink (`look_at_their_ink`: one image to a vision model, only then), drawing on the board when asked, going back to slides, clearing its marks, ending the exam.
 

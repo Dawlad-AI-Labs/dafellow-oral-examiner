@@ -79,14 +79,20 @@ Model ids in `.env.example` are defaults that may need changing for your account
 ```sh
 npm run typecheck
 npm run build
-npm test                     # 60+ tests, at most 2 at a time
+npm test                     # 146 tests, at most 2 test files at a time
 npm run probe                # resolves targets on the sample deck, same code the app uses
 node tools/probe-offline.mjs my.pdf '$5.48' 'Card fees $0.82' 4.1     # try your own deck
 npm run eval:resolver        # scores the resolver on 110 labelled targets in three invented documents
+node tools/example-adapter.mjs # synthetic host adapter, no key
+node tools/measure-boxes.mjs   # sample PDF token boxes against embedded glyph advances
+node tools/aggregates/replay-plans.mjs test/fixtures/voice-sessions # normalised plan replay
+python3 tools/aggregates/sweep.py test/fixtures/voice-sessions     # log aggregates
 npm run runs                 # summarises your own call logs in .local/voice-sessions (voice tool calls, pen plans, latency)
 ```
 
 With the dev server running, `#/dev/doc`, `#/dev/ink` and `#/dev/board` show the document map, the examiner's ink and the board drawn through the real tools, with no voice.
+
+The tests also exercise director lifecycle cancellation, protected-answer compatibility, signed and decimal targets, overlapping quotes, explicit page restrictions, and aggregate replay using synthetic transports and fixtures. They do not exercise live audio.
 
 The tests cover: target resolution on the real sample PDF, instruction composition, the pen director's parsing and trigger rules, transcript-keyed reveals, the fixes from the 27 November review (`test/review-fixes.test.ts`), ledger and evaluation input building, the Activity JSON, the sample-deck generator, JSON parsing and key scrubbing on the server, and the Host/Origin guard.
 
