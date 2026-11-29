@@ -46,3 +46,43 @@ const tick=()=>new Promise(r=>setImmediate(r));
 const plan=(more={})=>({slide:null,action:'circle',targets:['Alpha 10'],note:null,question:null,board:null,...more});
 
 export { harness, tick, plan, page, doc, pen, targets, rev };
+
+// Run the actual adapter entry point with synthetic transports; never opens a socket or microphone.
+export async function voiceHarness(provider, onEvent = () => {}) {
+ const events = [], tools = [], channels = [], sockets = [], ports = [], timers = new Map(); let timer = 0;
+ const track = { stop(){}, enabled:true }, stream = { getTracks:()=>[track], getAudioTracks:()=>[track] };
+ const node = () => ({ connect(){}, gain:{value:1,setTargetAtTime(){}}, stream });
+ class Peer {
+  connectionState = 'new'; localDescription = {sdp:'synthetic'};
+  createDataChannel(){ const c={readyState:'open',send(){},close(){}};channels.push(c);return c; }
+  addTrack(){} close(){} async createOffer(){return this.localDescription;} async createAnswer(){return this.localDescription;}
+  async setLocalDescription(){} async setRemoteDescription(){
+   for(const c of channels) {c.onopen?.();if(provider==='live')c.onmessage?.({data:JSON.stringify({type:'session.started'})});}
+  }
+ }
+ class Socket {
+  static OPEN=1;readyState=1;
+  constructor(){sockets.push(this);queueMicrotask(()=>{this.onopen?.();this.onmessage?.({data:JSON.stringify({type:'ready_to_start_conversation'})});});}
+  send(){} close(){}
+ }
+ class Context {
+  audioWorklet={async addModule(){}};state='running';destination={};currentTime=0;
+  createMediaStreamDestination(){return node();}createGain(){return node();}createMediaStreamSource(){return node();}async close(){}
+ }
+ class Worklet {port={postMessage(){},onmessage:null};constructor(){ports.push(this.port);}connect(){} }
+ const ctx=vm.createContext({ console, Date, performance, queueMicrotask, URL:{createObjectURL:()=>'',revokeObjectURL(){}},URLSearchParams,
+  Blob, Float32Array,Uint8Array,Int16Array,atob,btoa,
+  setTimeout:(fn)=>{timers.set(++timer,fn);return timer;},clearTimeout:(id)=>timers.delete(id),setInterval:()=>0,clearInterval(){},
+  RTCPeerConnection:Peer, WebSocket:Socket, AudioContext:Context,AudioWorkletNode:Worklet,
+  location:{origin:'http://synthetic'},document:{body:{appendChild(){}},createElement:()=>({style:{},play:async()=>{},pause(){},remove(){}})},
+  fetch:async()=>({ok:true,json:async()=>({token:'synthetic',sdp:'synthetic'}),text:async()=> 'synthetic'}) });
+ const media={record:v=>v&&typeof v==='object'?v:{},text:v=>typeof v==='string'?v:'',microphone:async()=>stream,meter:()=>()=>{},iceGathered:async()=>{}};
+ const stub=new vm.SyntheticModule(Object.keys(media),function(){for(const [k,v]of Object.entries(media))this.setExport(k,v);},{context:ctx});
+ const source=fs.readFileSync(root+`src/engine/voice/${provider}.ts`,'utf8');
+ const m=new vm.SourceTextModule(stripTypeScriptTypes(source),{context:ctx});await m.link(()=>stub);await m.evaluate();
+ const start=m.namespace[{realtime:'startRealtime',phonic:'startPhonic',live:'startLive'}[provider]];
+ const session=await start({instructions:{single:'Synthetic',greeting:'',voice:'',backend:''},tools:[],history:[],greet:false,
+  onEvent:e=>{events.push(e);onEvent(e);},onTool:async(name,args)=>{tools.push({name,args});return {status:'done'};}});
+ return {session,events,tools,async emit(event){const transport=provider==='phonic'?sockets[0]:channels[0];await transport.onmessage({data:JSON.stringify(event)});},
+  played(turn){ports[0].onmessage?.({data:{played:turn}});},flush(){const pending=[...timers.values()];timers.clear();pending.forEach(fn=>fn());}};
+}

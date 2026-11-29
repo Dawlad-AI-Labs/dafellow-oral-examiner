@@ -11,6 +11,19 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
   const channel = peer.createDataChannel('oai-events');
   let stream: MediaStream | undefined, stopMeter = () => {}, closed = false, closing = false, count = 0;
   let speaking = false, heard = '';
+  // Live speech deltas have start_ms/end_ms, but NO response/item id or turn lifecycle
+  // (https://developers.openai.com/api/reference/resources/live/primary-websocket).
+  // Bind to the session timeline instead: participant input and newer output retire
+  // older intervals. Missing timing fails closed until the next timed participant input.
+  // This cannot distinguish an old reply whose interval lies AFTER the interruption;
+  // the provider supplies no turn key. Local directives likewise wait for timed input.
+  let speechFloor = 0;
+  const interval = (ev: Record<string, unknown>) =>
+    typeof ev.start_ms === 'number' && Number.isFinite(ev.start_ms) &&
+    typeof ev.end_ms === 'number' && Number.isFinite(ev.end_ms) &&
+    ev.start_ms >= 0 && ev.end_ms >= ev.start_ms;
+  let backendId = '';
+  let backendInterrupted = false;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (fn: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   let heardTimer: ReturnType<typeof setTimeout> | undefined, speakTimer: ReturnType<typeof setTimeout> | undefined, dropTimer: ReturnType<typeof setTimeout> | undefined;
@@ -29,14 +42,19 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
   const quiet = (note: string) => { audio.muted = true; later(() => { audio.muted = false; }, 2000); send({ type: 'session.instructions.append', delegation_id: null, content: note }); };
 
   const backend = async (ev: Record<string, unknown>) => {
+    if (closed || closing) return;
     const kind = text(ev.type);
+    if (kind === 'response.created') { backendId = text(record(ev.response).id); backendInterrupted = false; }
     if (kind === 'response.created' && !speaking) o.onEvent({ type: 'state', state: 'thinking' });
     if (kind === 'response.output_item.done') {
+      const id = text(ev.response_id);
+      if (!id || id !== backendId || backendInterrupted) return;
       const item = record(ev.item);
       if (text(item.type) !== 'function_call') return;
       const name = text(item.name);
       let result: Record<string, unknown>;
       try { result = await o.onTool(name, item.arguments); } catch (e) { result = { status: 'failed', reason: (e as Error).message }; }
+      if (closed || closing || backendInterrupted || id !== backendId) return;
       o.onEvent({ type: 'trace', kind: 'tool', data: { name, args: item.arguments, result } });
       send({ type: 'response.item.create', item: { type: 'function_call_output', call_id: text(item.call_id), output: JSON.stringify(result) } });
       send({ type: 'response.create' });
@@ -53,6 +71,7 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
   begin.catch(() => {});
 
   channel.onmessage = (e) => {
+    if (closed || closing) return;
     let event: Record<string, unknown>;
     try { event = record(JSON.parse(String(e.data))); } catch { return; }
     const kind = text(event.type);
@@ -65,13 +84,17 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
         o.onEvent({ type: 'said', text: '', final: true, replace: true });
         o.onEvent({ type: 'state', state: 'listening' });
       }
+      backendInterrupted = true;
+      speechFloor = interval(event) ? Math.max(Number.isFinite(speechFloor) ? speechFloor : 0, event.end_ms as number) : Infinity;
       heard += piece;
       o.onEvent({ type: 'heard', text: piece, final: false });
       if (heardTimer) clearTimeout(heardTimer);
       heardTimer = later(flushHeard, 1500); // a pause inside a sentence ("85… percent") must not split it
     } else if (kind === 'session.output_transcript.delta') {
+      if (!interval(event) || (event.start_ms as number) < speechFloor) return;
       const piece = text(event.delta);
       if (!piece) return;
+      speechFloor = event.end_ms as number;
       if (heard) flushHeard();
       if (!speaking) { speaking = true; o.onEvent({ type: 'state', state: 'speaking' }); }
       o.onEvent({ type: 'said', text: piece, final: false });
@@ -121,7 +144,7 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
     setMuted(m) { stream?.getAudioTracks().forEach((t) => { t.enabled = !m; }); send({ type: m ? 'session.input_audio.mute' : 'session.input_audio.unmute' }); },
     context(t) { send({ type: 'session.thinking.append', delegation_id: null, content: t }); },
     event(t) { send({ type: 'session.commentary.append', delegation_id: null, content: t.startsWith('[Event]') ? t : `[Event] ${t}` }); },
-    directive(t) { quiet(t); },
+    directive(t) { speechFloor = Infinity; backendInterrupted = true; clearTimeout(speakTimer); quiet(t); },
     type(t) { send({ type: 'response.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } }); send({ type: 'response.create' }); },
   };
 }

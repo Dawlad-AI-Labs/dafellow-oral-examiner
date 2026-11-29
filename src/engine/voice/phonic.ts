@@ -109,6 +109,9 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
   await ctx.audioWorklet.addModule(url);
   URL.revokeObjectURL(url);
   let stream: MediaStream | undefined, stopMeter = () => {}, closed = false, closing = false, muted = false, ready = false;
+  // audio_chunk has no response id: only assistant_started_speaking opens text admission.
+  // Playback completion is separate: trailing room-tone chunks must not reopen a turn.
+  let acceptingText = false;
   let conversation = opts.reconnectId;
   let speaking = false, finished = false, playing = false, turnText = '', lastHeard = { text: '', at: 0 };
   const peers: RTCPeerConnection[] = [];
@@ -178,11 +181,12 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
   const said = (final: boolean, replace?: string) => {
     if (final) { if (speaking || turnText || replace !== undefined) o.onEvent({ type: 'said', text: replace ?? '', final: true, ...(replace !== undefined ? { replace: true } : {}) }); speaking = false; finished = false; turnText = ''; o.onEvent({ type: 'state', state: 'listening' }); }
   };
-  // A turn is "speaking" from Phonic's assistant_started_speaking (or its first words) until the audio queued
+  // A turn is "speaking" from Phonic's assistant_started_speaking until the audio queued
   // when it said assistant_finished_speaking has played (the player's mark). The player's own playing/idle
   // only matters without room tone; with room tone it plays all the time.
   let turn = 0;
   player.port.onmessage = (e) => {
+    if (closed || closing) return;
     if (e.data && typeof e.data === 'object' && 'played' in e.data) {
       if (e.data.played === turn && finished) { o.onEvent({ type: 'trace', kind: 'phonic_turn', data: { played: turn } }); said(true); }
       return;
@@ -259,21 +263,22 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
   begin.catch(() => {});
 
   function handle(kind: string, m: Record<string, unknown>) {
+    if (closed || closing) return;
     switch (kind) {
       case 'conversation_created': conversation = text(m.conversation_id); o.onEvent({ type: 'trace', kind: 'conversation', data: { id: conversation } }); break;
       case 'audio_chunk': {
         const audio = text(m.audio);
         if (audio) { const f = pcm(audio); player.port.postMessage(f, [f.buffer]); }
         const piece = text(m.text);
-        if (piece) { startTurn(); turnText += piece; o.onEvent({ type: 'said', text: piece, final: false }); }
+        if (piece && acceptingText) { startTurn(); turnText += piece; o.onEvent({ type: 'said', text: piece, final: false }); }
         if (m.timings) o.onEvent({ type: 'trace', kind: 'timings', data: m.timings });
         break;
       }
-      case 'assistant_started_speaking': finished = false; turn++; startTurn(); o.onEvent({ type: 'trace', kind: 'phonic_turn', data: { started: turn } }); break;
+      case 'assistant_started_speaking': acceptingText = true; finished = false; turn++; startTurn(); o.onEvent({ type: 'trace', kind: 'phonic_turn', data: { started: turn } }); break;
       // The turn closes when the audio queued up to now has played: the player answers this mark when it gets there.
-      case 'assistant_finished_speaking': finished = true; o.onEvent({ type: 'trace', kind: 'phonic_turn', data: { finished: turn } }); player.port.postMessage({ mark: turn }); break;
-      case 'interrupted_response': player.port.postMessage('flush'); finished = false; said(true, text(m.text) ? `${text(m.text)} …` : ''); break;
-      case 'user_started_speaking': o.onEvent({ type: 'heard', text: '', final: false }); break;
+      case 'assistant_finished_speaking': acceptingText = false; finished = true; o.onEvent({ type: 'trace', kind: 'phonic_turn', data: { finished: turn } }); player.port.postMessage({ mark: turn }); break;
+      case 'interrupted_response': acceptingText = false; player.port.postMessage('flush'); finished = false; said(true, text(m.text) ? `${text(m.text)} …` : ''); break;
+      case 'user_started_speaking': acceptingText = false; player.port.postMessage('flush'); said(true, ''); o.onEvent({ type: 'heard', text: '', final: false }); break;
       case 'input_text': {
         const t = text(m.text).trim();
         // Phonic can report the same line twice (typed lines especially); keep one.
@@ -282,7 +287,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
       }
       case 'tool_call': void runTool(text(m.tool_call_id), text(m.tool_name), m.parameters); break;
       case 'tool_call_interrupted': o.onEvent({ type: 'trace', kind: 'tool_interrupted', data: { name: text(m.tool_name) } }); break;
-      case 'assistant_ended_conversation': o.onEvent({ type: 'ended' }); break;
+      case 'assistant_ended_conversation': acceptingText = false; o.onEvent({ type: 'ended' }); break;
       case 'assistant_chose_not_to_respond': o.onEvent({ type: 'trace', kind: 'chose_silence' }); break;
       case 'error': { const err = record(m.error); o.onEvent({ type: 'error', message: `The examiner’s voice reported a problem: ${text(err.message).slice(0, 180) || text(err.code) || 'no detail'}` }); o.onEvent({ type: 'trace', kind: 'phonic_error', data: m }); break; }
       case 'warning': o.onEvent({ type: 'trace', kind: 'phonic_warning', data: m.warning }); break;
@@ -330,7 +335,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
     context(t) { send({ type: 'add_system_message', system_message: t }); },
     event(t) { send({ type: 'add_system_message', system_message: t.startsWith('[Event]') ? t : `[Event] ${t}` }); },
     reply(t) { send({ type: 'generate_reply', system_message: t }); },
-    directive(t) { player.port.postMessage('flush'); said(true, turnText ? `${turnText} …` : undefined); send({ type: 'add_system_message', system_message: t }); },
-    type(t) { send({ type: 'generate_reply', user_message: t }); },
+    directive(t) { acceptingText = false; player.port.postMessage('flush'); said(true, turnText ? `${turnText} …` : undefined); send({ type: 'add_system_message', system_message: t }); },
+    type(t) { acceptingText = false; send({ type: 'generate_reply', user_message: t }); },
   };
 }

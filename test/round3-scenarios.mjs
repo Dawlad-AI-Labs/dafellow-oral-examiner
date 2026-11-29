@@ -15,16 +15,16 @@ export async function lifecycle(provider,kind){
  env.endCall=fn(source('engine/session.ts'),'async function endCall',env);
  const s=source('engine/session.ts');const callback=fn(s.slice(s.indexOf('onEvent:')),'(e) =>',env);
  const events=[];const onEvent=e=>{events.push(e);callback(e);};
- const common={o:{onEvent},text:v=>typeof v==='string'?v:'',record:v=>v??{},clearTimeout,setTimeout,console};
- if(provider==='phonic')fn(source('engine/voice/phonic.ts'),'function handle',{...common, player:{port:{postMessage(){}}}, finished:false, said:(final,text)=>onEvent({type:'said',text,final,replace:true})})(kind??'assistant_ended_conversation',{});
+ const common={closed:false,closing:false,o:{onEvent},text:v=>typeof v==='string'?v:'',record:v=>v??{},clearTimeout,setTimeout,console};
+ if(provider==='phonic')fn(source('engine/voice/phonic.ts'),'function handle',{...common, player:{port:{postMessage(){}}}, finished:false, acceptingText:false, said:(final,text)=>onEvent({type:'said',text,final,replace:true})})(kind??'assistant_ended_conversation',{});
  if(provider==='realtime'){
-  const e={...common,responding:true,calledTools:false,queued:[],interrupted:false,send(){},system(){},respond(){}};
+  const e={...common,responding:true,calledTools:false,queued:[],interrupted:false,current:()=>true,send(){},system(){},respond(){}};
   const cb=fn(source('engine/voice/realtime.ts'),'async (e) =>',e);
   await cb({data:JSON.stringify({type:kind??'input_audio_buffer.speech_started'})});
 
  }
  if(provider==='live'){
-  const e={...common,speaking:true,heard:'',speakTimer:undefined,heardTimer:undefined,later:()=>0,flushHeard(){}};
+  const e={...common,interval:()=>true,speechFloor:0,backendInterrupted:false,speaking:true,heard:'',speakTimer:undefined,heardTimer:undefined,later:()=>0,flushHeard(){}};
   fn(source('engine/voice/live.ts'),'(e) =>',e)({data:JSON.stringify({type:'session.input_transcript.delta',delta:'Wait'})});
  }
  if(provider==='input')callback({type:'heard',text:'Wait',final:false});
