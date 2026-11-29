@@ -23,7 +23,7 @@ for (const event of ['new utterance', 'page change', 'call end']) {
     await tick();
     assert.equal(h.state.marks.length, 2);
     assert.equal(h.t.reveals.length, 0);
-    assert.ok(h.state.marks[1].revealAt !== undefined);
+    assert.ok((h.state.marks[1] as { revealAt?: number }).revealAt !== undefined);
   });
 }
 test('voice screen tool discards pending plan and hidden reveals', async () => {
@@ -36,7 +36,7 @@ test('voice screen tool discards pending plan and hidden reveals', async () => {
   await tick();
   assert.equal(h.state.marks.length, 2);
   assert.equal(h.t.reveals.length, 0);
-  assert.ok(h.state.marks[1].revealAt !== undefined);
+  assert.ok((h.state.marks[1] as { revealAt?: number }).revealAt !== undefined);
 });
 test('protected answers refuse voice and director marks after lifecycle port', async () => {
   const h = await harness();
