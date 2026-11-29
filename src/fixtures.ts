@@ -8,7 +8,7 @@ export const trialProfessor: Person = { name: 'Professor Example', short: 'the p
 export const publishedProfessor: Person = trialProfessor;
 export const student: Person = { name: 'Sam Student', short: 'Sam', initials: 'SS' };
 
-export const appointment: Appointment = { id: 'appt-demo', courseId: course.id, examinerName: 'Ellis', directedBy: trialProfessor, mayGrade: false };
+export const appointment: Appointment = { id: 'appt-demo', courseId: course.id, examinerName: 'The examiner', directedBy: trialProfessor, mayGrade: false };
 
 /** What a good answer might show for the sample deck. The first three are chosen by default. */
 export const outcomeSuggestions: Outcome[] = [

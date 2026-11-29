@@ -1,0 +1,9 @@
+{"kind":"start","voice":"phonic","mode":"exam","wall":0,"userAgent":"Synthetic Headless"}
+{"kind":"connect","instructions":"[1.1] \"Alpha 10\"\n[1.2] \"Echo\"\n[1.3] \"Echo\"","tools":["circle"]}
+{"kind":"connected","ms":10}
+{"kind":"ledger","entry":{"kind":"said","text":"Synthetic question"}}
+{"kind":"pen","heard":"examiner","ms":100,"plan":{"slide":1,"action":"circle","targets":["Alpha 10"],"note":null,"question":null,"board":null}}
+{"kind":"pen","heard":"examiner","ms":200,"plan":{"slide":1,"action":"underline","targets":["Echo"],"note":null,"question":null,"board":null}}
+{"kind":"pen","heard":"examiner","ms":300,"plan":{"slide":null,"action":"none","targets":[],"note":null,"question":null,"board":null}}
+{"kind":"pen_failed"}
+{"kind":"end","durationMs":1000}

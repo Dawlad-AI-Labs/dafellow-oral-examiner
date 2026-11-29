@@ -49,14 +49,24 @@ const initial = (): CallState => ({
 });
 
 export const call = createStore<CallState>(initial());
+let generation = 0;
+export const invalidateScreenWork = () => { generation++; };
+export const callGeneration = () => generation;
+let previous = call.get();
+call.subscribe(() => {
+  const next = call.get();
+  if (next.status !== previous.status || next.pausedSince !== previous.pausedSince || next.page !== previous.page || next.steppedOut !== previous.steppedOut) generation++;
+  previous = next;
+});
 export const useCall = <R,>(select: (s: CallState) => R) => useSlice(call, select);
 
 /** The document on stage. Kept outside the store: it holds a live pdf.js object. */
 let stageDoc: Doc | undefined;
-export const setStageDoc = (doc: Doc | undefined) => { stageDoc = doc; };
+export const setStageDoc = (doc: Doc | undefined) => { generation++; stageDoc = doc; };
 export const getStageDoc = () => stageDoc;
 
 export function resetCall(mode: CallMode, questions: Question[]) {
+  generation++;
   call.set({ ...initial(), mode, questions: questions.map((q, i) => ({ ...q, status: i === 0 ? 'current' : 'todo' })) });
 }
 

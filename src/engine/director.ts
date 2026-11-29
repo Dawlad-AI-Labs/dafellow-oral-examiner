@@ -1,80 +1,92 @@
 // The pen director: makes "show before you ask" deterministic for any voice model.
-// It reads the examiner's words as they stream (text arrives ahead of the audio), asks a fast model what the
+// It reads the examiner's words as they stream (text arrives ahead of the audio in the providers we used), asks a model what the
 // student should be looking at, and drives the screen through the same tools: the slide, a circle or numbered
 // underlines on the thing being discussed, the question list, and the shared board when an assumption changes.
-// Voice models proved unreliable at doing this themselves mid-conversation (both GPT-Live and Realtime asked
-// good questions and drew nothing), so the screen no longer depends on their tool discipline.
-import { call, getStageDoc } from './call';
-import { resolveTarget } from './targets';
+// In our spoken test runs the voice models drew nothing unless a typed request asked them to (very few runs, an
+// observation, not a rate), so the screen no longer depends on their tool discipline.
+import { call, callGeneration, getStageDoc, invalidateScreenWork } from './call';
+import { asTarget, resolveTarget, exactSpan, numericTokens } from './targets';
 import { boardText } from './board';
-import { runTool } from './tools';
+import { runTool, resetScreenTools, syncReveals, setStudentMovesPages } from './tools';
 import { api } from './look';
 import { app } from './app';
 import { slog } from './sessionlog';
 import type { Activity } from './records';
 import { helper } from './engineConfig';
-import { voiceActedAt, setStudentMovesPages, studentMovesPages } from './tools';
+import { voiceActedAt } from './tools';
 import { answerTargets, buildPenContext, freshTargets, normalizePlan, shouldPlan, PEN_RULES, PEN_SCHEMA, type PenPlan } from './penPlan';
 
-/** The session tells the director which activity is running. When the student moves the pages, the tools refuse
- * any mark that would turn the page (tools.ts onSlide), and the pen never asks for a page change. */
-export const setDirectedActivity = (a: Activity | undefined) => { setStudentMovesPages(!!a?.studentMovesPages); };
-const theyMovePages = studentMovesPages;
+/** The activity says the student moves the pages: the pen marks, but never changes the page. */
+let directed: Activity | undefined;
+/** The session tells the director which activity is running. */
+export const setDirectedActivity = (a: Activity | undefined) => { directed = a; epoch++; admitted.clear(); latestId = -1; latestText = ''; resetScreenTools(); setStudentMovesPages(!!a?.studentMovesPages); };
+const theyMovePages = () => !!directed?.studentMovesPages;
 const nullable = (t: unknown) => ({ anyOf: [t, { type: 'null' }] });
 
-let busy = false;
-let triggeredFor = -1;
+let epoch = 0;
+let latestText = '';
+let latestId = -1;
+const admitted = new Set<number>();
 
 function context(spoken: string, who: 'examiner' | 'student') {
   const s = call.get();
   return buildPenContext({ spoken, who, doc: getStageDoc(), page: s.page, surface: s.surface, boardText: boardText(s.board), marks: s.marks, questions: s.questions, ledger: s.ledger, theyMovePages: theyMovePages() });
 }
 
-/** What the screen looked like when the pen was asked. A plan made for one screen is not applied to another. */
-const snapshot = () => { const s = call.get(); return { page: s.page, surface: s.surface, mode: s.mode, status: s.status, doc: getStageDoc()?.id }; };
-/** Why a finished plan no longer fits, or null if it still does. */
-function stale(before: ReturnType<typeof snapshot>, askedAt: number): string | null {
-  const now = snapshot();
-  if (now.mode !== before.mode || now.status !== before.status || now.doc !== before.doc) return 'the call or document changed';
-  if (now.page !== before.page || now.surface !== before.surface) return 'the screen moved while the pen was thinking';
-  if (voiceActedAt() > askedAt) return 'the voice used its own screen tool meanwhile';
-  return null;
-}
-
 async function plan(spoken: string, who: 'examiner' | 'student') {
-  // One plan at a time: a sentence that triggers while one is in flight gets no plan of its own (one mark at a time).
-  if (busy) return;
-  busy = true;
-  const started = performance.now(), askedAt = Date.now(), before = snapshot();
+  const ticket = ++epoch, doc = getStageDoc();
+  let generation = callGeneration();
+  const valid = () => ticket === epoch && generation === callGeneration() && doc === getStageDoc() && call.get().status === 'live' && !call.get().pausedSince && !call.get().steppedOut && Date.now() - voiceActedAt() >= 8000;
+  const started = performance.now();
   try {
     const h = helper('notes');
     const { json: raw } = await api<{ json: PenPlan }>('/api/respond', { effort: h.effort, model: h.model, instructions: PEN_RULES, input: context(spoken, who), schema: PEN_SCHEMA });
+    if (!valid()) return;
     const json = normalizePlan(raw, getStageDoc()?.pages.length ?? 0);
     const ms = Math.round(performance.now() - started);
-    const why = stale(before, askedAt);
-    if (why) { slog('pen_stale', { heard: who, words: spoken, ms, plan: json, why }); return; }
-    const withheld = await act(json, spoken);
+    const execute: typeof runTool = async (name, args) => {
+      if (!valid()) return { status: 'refused', reason: 'Stale director work.' };
+      const result = runTool(name, args);
+      generation = callGeneration();
+      return result;
+    };
+    const withheld = await act(json, spoken, execute);
+    if (!valid()) return;
+    syncReveals(latestText);
     slog('pen', { heard: who, words: spoken, ms, plan: json, ...(withheld.length ? { withheld } : {}) });
     console.debug('[pen]', ms + 'ms', JSON.stringify(json));
   } catch (e) {
+    if (!valid()) return;
     slog('pen_failed', { words: spoken, error: (e as Error).message });
     console.warn('pen director failed', e);
-  } finally { busy = false; }
+  }
 }
 
-/** Carries out a plan. Returns the targets withheld because they would show an answer being asked for. */
-async function act(p: PenPlan, spoken: string): Promise<string[]> {
+async function act(p: PenPlan, spoken: string, execute: typeof runTool): Promise<string[]> {
   const s = call.get();
   if (p.question && p.question.index >= 1 && p.question.index <= s.questions.length) {
     const q = s.questions[p.question.index - 1];
     if (q.status !== p.question.status) {
-      if (p.question.status === 'current') await runTool('clear_my_ink', {});
-      await runTool('set_question', p.question);
+      if (p.question.status === 'current') await execute('clear_my_ink', {});
+      await execute('set_question', p.question);
     }
+  }
+  // Numeric working is extractive: never let a helper invent a result.
+  if (p.board) {
+    const source = spoken.toLowerCase();
+    p.board.math = p.board.math?.filter(line => exactSpan(source, line) >= 0) ?? null;
+    for (const key of ['title', 'subtitle', 'circle'] as const) {
+      const text = p.board[key];
+      if (text && /\d/.test(text) && exactSpan(source, text) < 0) p.board[key] = null;
+    }
+    const allowed = new Set(numericTokens(source));
+    const numbersAllowed = (text: string) => numericTokens(text).every(n => allowed.has(n));
+    p.board.bars = p.board.bars?.filter(row => numbersAllowed(row.label) && row.segments.every(seg => numbersAllowed(seg.label) && allowed.has(String(seg.value)))) ?? null;
+    p.board.flow = p.board.flow?.filter(line => exactSpan(source, line) >= 0) ?? null;
   }
   if (p.board && (p.board.open || call.get().surface === 'board')) {
     const b = p.board;
-    await runTool('board', {
+    await execute('board', {
       reset: b.open && call.get().surface !== 'board',
       ...(b.title ? { title: b.title } : {}), ...(b.subtitle ? { subtitle: b.subtitle } : {}),
       ...(b.bars ? { bars: b.bars } : {}), ...(b.math ? { math: [...call.get().board.math, ...b.math].filter((m, i, a) => a.indexOf(m) === i).slice(-4) } : {}),
@@ -82,14 +94,14 @@ async function act(p: PenPlan, spoken: string): Promise<string[]> {
     });
     return [];
   }
-  if (p.slide && p.slide !== call.get().page && !theyMovePages()) await runTool('show_slide', { page: p.slide });
+  if (p.slide && p.slide !== call.get().page && !theyMovePages()) await execute('show_slide', { page: p.slide });
   const page = call.get().page;
   if (!p.targets.length || p.action === 'none') return [];
   const doc = getStageDoc();
   // Never mark the answer to the question being asked: what the question protects, or (with no list) the figures fallback.
   let withheld: string[] = [];
   if (doc) {
-    const lines = p.targets.map((t) => { const r = resolveTarget(doc, /^\d+\.\d+/.test(t) ? { ref: t } : { text: t }, page); return { target: t, text: 'error' in r ? t : r.text }; });
+    const lines = p.targets.map((t) => { const r = resolveTarget(doc, asTarget(t, page), page); return { target: t, text: 'error' in r ? t : r.text }; });
     const current = p.question?.status === 'current' ? call.get().questions[p.question.index - 1] : call.get().questions.find((q) => q.status === 'current');
     withheld = answerTargets(p, spoken, lines, current);
     p.targets = p.targets.filter((t) => !withheld.includes(t));
@@ -98,34 +110,37 @@ async function act(p: PenPlan, spoken: string): Promise<string[]> {
   // Never mark again what is already marked on this slide.
   if (doc && p.action !== 'point') {
     const fresh = freshTargets(doc, call.get().marks, p.targets, page);
-    if (!fresh.length) { await runTool('point_at', { target: p.targets[0], page }); return withheld; }
+    if (!fresh.length) { await execute('point_at', { target: p.targets[0], page }); return withheld; }
     p.targets = fresh;
+    if (p.action === 'underline' && fresh.length === 1) p.action = 'circle';
   }
-  if (p.action === 'circle') await runTool('circle', { target: p.targets[0], page, ...(p.note ? { note: p.note } : {}) });
-  else if (p.action === 'underline') await runTool('underline', { items: p.targets, numbered: p.targets.length > 1, page });
-  else if (p.action === 'point') await runTool('point_at', { target: p.targets[0], page });
+  if (p.action === 'circle') await execute('circle', { target: p.targets[0], page, ...(p.note ? { note: p.note } : {}) });
+  else if (p.action === 'underline') await execute('underline', { items: p.targets, numbered: p.targets.length > 1, page });
+  else if (p.action === 'point') await execute('point_at', { target: p.targets[0], page });
   return withheld;
 }
 
 /** Called with the examiner's utterance so far (`id` numbers utterances). Plans once per utterance: a clause in, or at its end. */
 export function examinerSaying(text: string, final: boolean, id: number) {
-  if (call.get().mode !== 'exam' || !getStageDoc() || triggeredFor === id) return;
+  if (latestId !== id) { epoch++; invalidateScreenWork(); latestId = id; }
+  latestText = text;
+  if (call.get().status !== 'live' || call.get().pausedSince || call.get().mode !== 'exam' || !getStageDoc() || admitted.has(id)) return;
   // The helper table (engineConfig.ts) can switch the pen off for a situation.
   if (!helper('notes', call.get().practice ? 'practice' : 'counted').on) return;
   // Nothing to show while it is still greeting: wait until the student has spoken once.
   if (!call.get().ledger.some((l) => l.kind === 'heard')) return;
-  // While the professor is directing (stepped out of a practice round), or Ellis just used its own screen tools, keep out of it.
+  // While the professor is directing (stepped out of a practice round), or the examiner voice just used its own screen tools, keep out of it.
   if (call.get().steppedOut || Date.now() - voiceActedAt() < 8000) return;
   // Decide at the question mark (text runs ahead of the audio), at the end, or once the sentence is long.
   if (shouldPlan(text, final)) {
-    triggeredFor = id;
+    admitted.add(id);
     void plan(text, 'examiner');
   }
 }
 
 /** Called with each final student line. Only matters while the board is open (their working goes on it). */
 export function studentSaid(text: string) {
-  if (call.get().mode !== 'exam' || call.get().surface !== 'board') return;
+  if (call.get().status !== 'live' || call.get().pausedSince || call.get().mode !== 'exam' || call.get().surface !== 'board') return;
   if (/\d/.test(text)) void plan(text, 'student');
 }
 

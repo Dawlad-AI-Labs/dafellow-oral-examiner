@@ -34,7 +34,7 @@ const call = async (path, init = {}) => {
   return body;
 };
 
-/** One line in Ellis's voice, as a WAV file (Phonic streams raw 24 kHz PCM). */
+/** One line in the examiner's voice, as a WAV file (Phonic streams raw 24 kHz PCM). */
 export async function tts({ text, voice, speed }) {
   if (!key()) throw fail(503, 'No Phonic key is set.');
   if (typeof text !== 'string' || !text.trim() || text.length > 600) throw fail(400, 'Say something short.');

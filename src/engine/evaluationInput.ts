@@ -15,7 +15,7 @@ export const PLAN_SCHEMA = {
   },
 };
 
-export const PLAN_INSTRUCTIONS = `You plan the points an AI (Ellis) might cover in one spoken conversation with a student about their own work. The examiner asks, the student leads with their own explanation; the points are what to understand or push on. Two to five points that together would let Ellis hear evidence on each criterion. title: two to five plain words. intent: one or two sentences on what Ellis wants to understand and why it matters, pointing to the student's own material where that helps. Not a script and not a quiz: Ellis words it in the moment, and may skip it. page: the page it is about, or null. Never invent what the work says.`;
+export const PLAN_INSTRUCTIONS = `You plan the points an AI (The examiner) might cover in one spoken conversation with a student about their own work. The examiner asks, the student leads with their own explanation; the points are what to understand or push on. Two to five points that together would let The examiner hear evidence on each criterion. title: two to five plain words. intent: one or two sentences on what The examiner wants to understand and why it matters, pointing to the student's own material where that helps. Not a script and not a quiz: The examiner words it in the moment, and may skip it. page: the page it is about, or null. Never invent what the work says.`;
 
 const live = (xs?: { text: string; removedAt?: number }[]) => (xs ?? []).filter((n) => !n.removedAt).map((n) => '- ' + n.text).join('\n') || '-';
 

@@ -1,7 +1,7 @@
 // The pen director's pure half: what the model is asked, how its answer is checked, and when to ask at all.
 // No network, no DOM, no stores, so every rule here can be tested offline. director.ts wires it to the call.
 import type { Mark, LedgerEntry, Question } from './records.ts';
-import { resolveTarget, type DocData } from './targets.ts';
+import { asTarget, resolveTarget, type DocData } from './targets.ts';
 
 export type PenPlan = {
   slide: number | null;
@@ -137,15 +137,17 @@ export function normalizePlan(raw: unknown, pageCount: number): PenPlan {
   const slide = typeof r.slide === 'number' ? r.slide : null;
   const q = r.question as { index: number; status: 'current' | 'done' } | null | undefined;
   const note = isStr(r.note) && r.note.trim() ? r.note.trim().split(/\s+/).slice(0, 3).join(' ') : null;
-  return { slide, action: targets.length ? action : 'none', targets, note, question: q ? { index: q.index, status: q.status } : null, board: (r.board as PenPlan['board']) ?? null };
+  return { slide, action: targets.length ? (action === 'underline' && targets.length === 1 ? 'circle' : action) : 'none', targets, note, question: q ? { index: q.index, status: q.status } : null, board: (r.board as PenPlan['board']) ?? null };
 }
 
 /** Never mark again what is already marked on this slide: keep only targets with no examiner mark within 8 units. */
 export function freshTargets(doc: DocData, marks: Mark[], targets: string[], page: number): string[] {
   const mine = marks.filter((m) => m.author === 'examiner' && m.surface === `deck:${page}` && m.box);
-  return targets.filter((t) => {
-    const r = resolveTarget(doc, /^\d+\.\d+/.test(t) ? { ref: t } : { text: t }, page);
-    return 'error' in r || !mine.some((m) => Math.abs(m.box!.x - r.box.x) < 8 && Math.abs(m.box!.y - r.box.y) < 8);
+  const boxes = mine.map(m => m.box!);
+  return targets.filter(t => {
+    const r = resolveTarget(doc, asTarget(t, page), page);
+    if ('error' in r || boxes.some(b => Math.abs(b.x-r.box.x)<8 && Math.abs(b.y-r.box.y)<8)) return false;
+    boxes.push(r.box); return true;
   });
 }
 

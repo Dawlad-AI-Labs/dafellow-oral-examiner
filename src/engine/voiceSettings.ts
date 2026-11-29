@@ -105,7 +105,7 @@ export function phonicProfile(situation: Situation): Record<string, unknown> {
   const amb = situation === 'counted' ? AMBIENCE.off : AMBIENCE[m.background];
   const builtIns: unknown[] = [];
   if (e.builtIns.chooseNotToRespond) builtIns.push(e.builtIns.respondAfterSec ? { type: 'built_in', name: 'choose_not_to_respond', tool_config: { respond_after_sec: e.builtIns.respondAfterSec } } : 'choose_not_to_respond');
-  // Ending on its own is right for a meeting; an exam ends when Ellis has covered the plan (end_exam).
+  // Ending on its own is right for a meeting; an exam ends when the examiner has covered the plan (end_exam).
   if (e.builtIns.naturalEnding && situation === 'meeting') builtIns.push('natural_conversation_ending');
   return {
     voice_id: e.voiceId,

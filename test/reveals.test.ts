@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { revealKeys, takeDueReveals, type Reveal } from '../src/engine/reveals.ts';
 
 test('revealKeys: number word, ordinal, figures and the longest word of the target', () => {
-  assert.deepEqual(revealKeys(1, 'Shipping -$4.20'), ['two', 'second', '4.20', 'shipping']);
+  assert.deepEqual(revealKeys(1, 'Shipping -$4.20'), ['two', 'second', '-4.20', 'shipping']);
   assert.deepEqual(revealKeys(0, 'Card fees'), ['one', 'first', 'card'], 'on a tie the first of the longest words wins');
   assert.ok(revealKeys(4, 'x').includes('five'));
   assert.ok(!revealKeys(7, 'x').includes('undefined'), 'past five there is no number word, and no "undefined" key');

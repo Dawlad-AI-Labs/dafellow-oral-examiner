@@ -3,7 +3,7 @@
 // server (/api/phonic/ws), which adds the key and relays to Phonic. Protocol: the `phonic` SDK's types
 // (config, audio_chunk, tool_call / tool_call_output, add_system_message, generate_reply), verified live.
 //
-// Echo: Chrome only cancels echo for audio it plays through WebRTC. Ellis's voice is therefore played
+// Echo: Chrome only cancels echo for audio it plays through WebRTC. The examiner's voice is therefore played
 // through a local loopback peer connection, so on laptop speakers she does not hear and answer herself.
 import { meter, microphone, record, text } from './media';
 import type { VoiceSession, VoiceStart } from './types';
@@ -57,8 +57,8 @@ class Player extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('ellis-capture', Capture);
-registerProcessor('ellis-player', Player);
+registerProcessor('examiner-capture', Capture);
+registerProcessor('examiner-player', Player);
 `;
 
 const b64 = (buf: ArrayBuffer) => { const bytes = new Uint8Array(buf); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
@@ -84,13 +84,13 @@ const unnull = (v: unknown): unknown => (Array.isArray(v) ? v.map(unnull) : v &&
 
 export type PhonicOptions = {
   voiceId?: string;
-  /** How long Ellis waits after someone stops talking. Exams: patient (thinking time); meetings: standard. */
+  /** How long the examiner waits after someone stops talking. Exams: patient (thinking time); meetings: standard. */
   turnTaking?: 'eager' | 'standard' | 'relaxed' | 'measured' | 'patient' | 'very_patient';
   backchannel?: boolean;
   speed?: number;
   /** Things to accomplish in the conversation (Phonic `tasks`): the meeting agenda, the exam questions. */
   tasks?: { name: string; description: string }[];
-  /** Tools that should run without Ellis announcing them or waiting (notes, moments). */
+  /** Tools that should run without the examiner announcing them or waiting (notes, moments). */
   silentTools?: string[];
   keywords?: string[];
   reconnectId?: string;
@@ -115,11 +115,11 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
   const audioEl = document.createElement('audio');
   audioEl.autoplay = true;
 
-  // Ellis's voice: player worklet → speakers directly (always audible), → a stream for the recording, and
+  // The examiner's voice: player worklet → speakers directly (always audible), → a stream for the recording, and
   // → a local loopback peer connection → <audio>. Chrome only cancels echo for audio played through WebRTC,
   // so once the loopback is confirmed playing, the direct path is muted and the loopback carries the voice;
-  // if the loopback never connects or drops, the direct path comes back. Ellis is never silent.
-  const player = new AudioWorkletNode(ctx, 'ellis-player', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+  // if the loopback never connects or drops, the direct path comes back. The examiner is never silent.
+  const player = new AudioWorkletNode(ctx, 'examiner-player', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
   const out = ctx.createMediaStreamDestination();
   player.connect(out);
   const direct = ctx.createGain();
@@ -153,7 +153,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
     out.stream.getTracks().forEach((t) => a.addTrack(t, out.stream));
     const offer = await a.createOffer(); await a.setLocalDescription(offer); await b.setRemoteDescription(offer);
     const answer = await b.createAnswer(); await b.setLocalDescription(answer); await a.setRemoteDescription(answer);
-    // "Connected" is not "carrying sound". While Ellis is speaking, the loopback's received energy must rise;
+    // "Connected" is not "carrying sound". While the examiner is speaking, the loopback's received energy must rise;
     // if it stays flat for ~1.5 s, the loopback is silent on this machine and the direct path takes over for good.
     let lastEnergy = -1, flat = 0;
     const watch = setInterval(async () => {
@@ -207,7 +207,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
   }));
 
   const begin = new Promise<void>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Ellis did not join within 20 seconds.')), 20000);
+    const timeout = setTimeout(() => reject(new Error('The examiner did not join within 20 seconds.')), 20000);
     ws.onopen = () => {
       const history = o.history.filter(Boolean).join('\n\n');
       const { __builtInTools = [], __keywords = [], ...profile } = (opts.profile ?? {}) as Record<string, unknown> & { __builtInTools?: unknown[]; __keywords?: string[] };
@@ -231,7 +231,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
         input_format: 'pcm_24000',
         output_format: 'pcm_24000',
         default_language: 'en',
-        // Ahead-of-time audio lets the pen show things before Ellis says them, but Phonic refuses it with
+        // Ahead-of-time audio lets the pen show things before the examiner says them, but Phonic refuses it with
         // room tone on; with background sound the audio (and its words) arrive at speaking pace instead.
         stream_ahead_of_real_time: !profile.background_noise,
         max_conversation_duration_sec: 3600,
@@ -246,13 +246,13 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
       const kind = text(m.type);
       if (kind === 'ready_to_start_conversation') { ready = true; clearTimeout(timeout); resolve(); o.onEvent({ type: 'started' }); return; }
       // A refused config arrives as an error before the conversation is ready: fail the start with Phonic's reason.
-      if (kind === 'error' && !ready) { const err = record(m.error); clearTimeout(timeout); reject(new Error(`Ellis’s voice refused the call setup: ${text(err.message)}${m.param_errors ? ` ${JSON.stringify(m.param_errors)}` : ''}`)); return; }
+      if (kind === 'error' && !ready) { const err = record(m.error); clearTimeout(timeout); reject(new Error(`The examiner’s voice refused the call setup: ${text(err.message)}${m.param_errors ? ` ${JSON.stringify(m.param_errors)}` : ''}`)); return; }
       handle(kind, m);
     };
-    ws.onerror = () => { clearTimeout(timeout); reject(new Error('Could not reach Ellis’s voice.')); };
+    ws.onerror = () => { clearTimeout(timeout); reject(new Error('Could not reach the examiner’s voice.')); };
     ws.onclose = (e) => {
       clearTimeout(timeout);
-      reject(new Error(e.reason || 'Ellis’s voice closed the connection.'));
+      reject(new Error(e.reason || 'The examiner’s voice closed the connection.'));
       if (!closing && !closed) { o.onEvent({ type: 'dropped', why: e.reason ? `the voice connection closed (${e.reason})` : `the voice connection closed (${e.code})` }); shutdown(); }
     };
   });
@@ -284,7 +284,7 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
       case 'tool_call_interrupted': o.onEvent({ type: 'trace', kind: 'tool_interrupted', data: { name: text(m.tool_name) } }); break;
       case 'assistant_ended_conversation': o.onEvent({ type: 'ended' }); break;
       case 'assistant_chose_not_to_respond': o.onEvent({ type: 'trace', kind: 'chose_silence' }); break;
-      case 'error': { const err = record(m.error); o.onEvent({ type: 'error', message: `Ellis’s voice reported a problem: ${text(err.message).slice(0, 180) || text(err.code) || 'no detail'}` }); o.onEvent({ type: 'trace', kind: 'phonic_error', data: m }); break; }
+      case 'error': { const err = record(m.error); o.onEvent({ type: 'error', message: `The examiner’s voice reported a problem: ${text(err.message).slice(0, 180) || text(err.code) || 'no detail'}` }); o.onEvent({ type: 'trace', kind: 'phonic_error', data: m }); break; }
       case 'warning': o.onEvent({ type: 'trace', kind: 'phonic_warning', data: m.warning }); break;
       default: if (kind && kind !== 'tool_call_output_processed') o.onEvent({ type: 'trace', kind: `phonic_${kind}` });
     }
@@ -312,13 +312,13 @@ export async function startPhonic(o: VoiceStart & { phonic?: PhonicOptions }): P
     stream = o.inputStream ?? await microphone(o.micDeviceId);
     stopMeter = meter(stream, (level) => o.onEvent({ type: 'level', level }));
     const src = ctx.createMediaStreamSource(stream);
-    const cap = new AudioWorkletNode(ctx, 'ellis-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
+    const cap = new AudioWorkletNode(ctx, 'examiner-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
     src.connect(cap);
     // Audio only after Phonic has accepted the config, or every chunk is refused.
     cap.port.onmessage = (e) => { if (ready && !muted && ws.readyState === WebSocket.OPEN) send({ type: 'audio_chunk', audio: b64(e.data as ArrayBuffer) }); };
     if (ctx.state === 'suspended') await ctx.resume();
     await begin;
-    // Ellis opens the call: the greeting is an instruction for this one reply, not a script.
+    // The examiner opens the call: the greeting is an instruction for this one reply, not a script.
     if (o.greet && o.instructions.greeting) send({ type: 'generate_reply', system_message: o.instructions.greeting });
   } catch (e) { shutdown(); throw e; }
 

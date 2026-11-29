@@ -1,3 +1,4 @@
+import { exactSpan } from './targets.ts';
 // The shared board: the examiner builds a small explanatory diagram from structured parts;
 // the layout is fixed by the design, so the model says what to show, never where.
 export type Tone = 'plain' | 'warm' | 'cool' | 'good' | 'grey';
@@ -58,10 +59,12 @@ export function layoutBoard(b: BoardState): { items: Placed[]; arrows: { x1: num
   return { items, arrows };
 }
 
-const n = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9$.%]/g, '');
+const n = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[‐-―−]/g, '-').replace(/[^a-z0-9$.,%+-]/g, '');
 export function findPlaced(items: Placed[], text: string): Placed | undefined {
   const q = n(text);
   if (!q) return undefined;
+  // Numeric anchors use the same complete signed-number boundaries as document quotes.
+  if (/\d/.test(text)) return items.find(i => i.text && exactSpan(i.text, text) >= 0);
   return items.find((i) => i.text && n(i.text) === q) ?? items.find((i) => i.text && n(i.text).includes(q)) ?? items.find((i) => i.text && q.includes(n(i.text)) && n(i.text).length > 2);
 }
 

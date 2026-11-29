@@ -1,6 +1,7 @@
 // Turns a pdf.js document into the text map (blocks with stable ids, grouped into rows). Takes any pdf.js document
 // object, so the browser app and the offline tests/tools share one implementation.
 import type { PageInfo, Block } from './targets.ts';
+import { OPS } from 'pdfjs-dist';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 export type PdfLike = PDFDocumentProxy;
@@ -46,6 +47,26 @@ export async function mapPage(pdf: PdfLike, n: number): Promise<PageInfo> {
     const block: Block = { id: `${n}.${blocks.length + 1}`, page: n, text: p.text.replace(/\s+/g, ' ').trim(), box: { x: p.x, y: p.y, w: p.w, h: p.h }, size: Math.round(p.h), row: row < 0 ? rows.length : row };
     blocks.push(block);
     if (row < 0) rows.push([block]); else rows[row].push(block);
+  }
+  // Recover glyph advances when one unambiguous horizontal text run exactly matches a block.
+  // Mixed/merged runs retain the documented character-share fallback.
+  const ops = await page.getOperatorList();
+  const runs = new Map<string, number[][]>();
+  ops.fnArray.forEach((op, index) => {
+    if (op !== OPS.showText) return;
+    const glyphs = ops.argsArray[index][0] as ({ unicode: string; width: number } | number)[];
+    if (!Array.isArray(glyphs) || glyphs.some(g => typeof g === 'number' || !g || typeof g.unicode !== 'string' || g.unicode.length !== 1 || !Number.isFinite(g.width))) return;
+    const gs = glyphs as { unicode: string; width: number }[];
+    const text = gs.map(g => g.unicode).join('');
+    const total = gs.reduce((sum, g) => sum + g.width, 0);
+    if (total <= 0) return;
+    const offsets = [0];
+    for (const g of gs) offsets.push(offsets[offsets.length - 1] + g.width / total);
+    runs.set(text, [...(runs.get(text) ?? []), offsets]);
+  });
+  for (const block of blocks) {
+    const candidates = runs.get(block.text);
+    if (candidates?.length && candidates.every(v => v.every((x, i) => Math.abs(x - candidates[0][i]) < 1e-8))) block.charOffsets = candidates[0].map(x => x * block.box.w);
   }
   rows.forEach((r) => r.sort((a, b) => a.box.x - b.box.x));
   rows.sort((a, b) => a[0].box.y - b[0].box.y);

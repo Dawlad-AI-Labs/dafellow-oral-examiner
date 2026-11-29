@@ -60,6 +60,11 @@ export async function startLive(o: VoiceStart): Promise<VoiceSession> {
     else if (kind === 'session.input_transcript.delta') {
       const piece = text(event.delta);
       if (!piece) return;
+      if (speaking) {
+        clearTimeout(speakTimer); speaking = false;
+        o.onEvent({ type: 'said', text: '', final: true, replace: true });
+        o.onEvent({ type: 'state', state: 'listening' });
+      }
       heard += piece;
       o.onEvent({ type: 'heard', text: piece, final: false });
       if (heardTimer) clearTimeout(heardTimer);

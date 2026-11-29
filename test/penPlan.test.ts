@@ -61,14 +61,14 @@ test('the pen schema is strict: every property is required and nothing extra is 
 
 const mark = (box: { x: number; y: number }, extra: Partial<Mark> = {}): Mark => ({ id: 'm', author: 'examiner', kind: 'circle', surface: 'deck:4', box: { ...box, w: 40, h: 14 }, text: 'x', at: 0, seed: 1, ...extra });
 
-test('freshTargets drops what the examiner already marked on this slide, keeps the rest, keeps unresolvable targets', async () => {
+test('freshTargets drops what the examiner already marked on this slide, keeps the rest, rejects unresolvable targets', async () => {
   const doc = await sampleDoc();
   const five48 = resolveTarget(doc, { text: '$5.48', page: 4 }, 4);
   assert.ok(!('error' in five48));
   const marks = [mark({ x: five48.box.x + 3, y: five48.box.y - 2 })];
   assert.deepEqual(freshTargets(doc, marks, ['$5.48', 'Green coffee'], 4), ['Green coffee']);
   assert.deepEqual(freshTargets(doc, [], ['$5.48'], 4), ['$5.48']);
-  assert.deepEqual(freshTargets(doc, marks, ['not on the page at all'], 4), ['not on the page at all'], 'the tool will refuse it with a reason');
+  assert.deepEqual(freshTargets(doc, marks, ['not on the page at all'], 4), [], 'unresolved targets are rejected before execution');
   assert.deepEqual(freshTargets(doc, [mark({ x: five48.box.x, y: five48.box.y, }, { author: 'student' })], ['$5.48'], 4), ['$5.48'], 'the student’s ink does not count');
   assert.deepEqual(freshTargets(doc, [mark({ x: five48.box.x, y: five48.box.y }, { surface: 'deck:5' })], ['$5.48'], 4), ['$5.48'], 'a mark on another slide does not count');
 });

@@ -1,5 +1,6 @@
 // Runs a call end to end: picks the voice, wires its events into the call store, executes its tools,
 // tells it what changed on screen, survives a dropped connection, and saves the attempt at the end.
+import { invalidateScreenWork } from './call';
 import { call, caption, callTime, getStageDoc, log, pause, resetCall, resume, setStageDoc, type CallMode } from './call';
 import { examInstructions, teachInstructions, type Instructions } from './instructions';
 import { examTools, teachTools, runVoiceTool, syncReveals, examinerActing } from './tools';
@@ -97,13 +98,16 @@ async function connect(micDeviceId: string | undefined, recap: string[]) {
             if (e.final) {
               // A cut-off turn (they interrupted) keeps only what was actually spoken.
               const full = e.replace ? e.text : r.spoken;
+              if (e.replace) invalidateScreenWork();
+              syncReveals(full);
               if (e.replace) call.set((st) => ({ captions: st.captions.map((c, i) => (i === st.captions.length - 1 && c.who === 'examiner' && !c.final ? { ...c, text: e.text } : c)) }));
-              if (full.trim()) { examinerSaying(full, true, r.utterance); log('said', full.trim(), 'examiner', e.replace ? { cutOff: true } : undefined, r.spokenAt); caption('examiner', '', true); }
+              if (full.trim()) { if (!e.replace) examinerSaying(full, true, r.utterance); log('said', full.trim(), 'examiner', e.replace ? { cutOff: true } : undefined, r.spokenAt); caption('examiner', '', true); }
               r.spoken = ''; r.spokenAt = undefined; r.utterance++;
             }
-            else { if (!r.spoken) r.spokenAt = callTime(); r.spoken += e.text; caption('examiner', e.text, false); syncReveals(r.spoken); examinerSaying(r.spoken, false, r.utterance); }
+            else { if (!r.spoken) r.spokenAt = callTime(); r.spoken += e.text; caption('examiner', e.text, false); examinerSaying(r.spoken, false, r.utterance); syncReveals(r.spoken); }
             break;
           case 'heard': {
+            invalidateScreenWork();
             const who = r.who.role === 'student' ? 'student' : r.mode === 'teach' || r.mode === 'meeting' ? 'professor' : 'student';
             // Transcription invents words from silence or noise; drop lines with no letters or digits we can read.
             if (e.final && !/[A-Za-z0-9]{2}/.test(e.text)) { r.heardAt = undefined; call.set((st) => ({ captions: st.captions.filter((c, i) => !(i === st.captions.length - 1 && c.who !== 'examiner' && !c.final)) })); break; }
@@ -112,8 +116,8 @@ async function connect(micDeviceId: string | undefined, recap: string[]) {
             break;
           }
           case 'dropped': onDropped(e.why); break;
-          case 'ended': log('event', 'Ellis ended the conversation'); break;
-          case 'error': log('error', e.message); call.set({ error: e.message }); break;
+          case 'ended': invalidateScreenWork(); void endCall('finished'); break;
+          case 'error': invalidateScreenWork(); log('error', e.message); call.set({ error: e.message }); break;
           case 'trace':
             if (e.kind === 'tool') console.debug('[tool]', e.data);
             if (e.kind === 'conversation') r.conversation = (e.data as { id?: string })?.id;
@@ -183,6 +187,7 @@ function watchScreen(r: Running) {
 function onDropped(why: string) {
   const r = running;
   if (!r) return;
+  invalidateScreenWork();
   if (!call.get().startedAt) { r.voice?.stop(); r.voice = undefined; call.set({ status: 'error', error: 'The examiner could not join. Check your connection and try again.' }); return; }
   // Keep what the examiner had said before the drop as its own line, cut off.
   if (r.spoken.trim()) { log('said', r.spoken.trim() + ' …', 'examiner', { cutOff: true }, r.spokenAt); caption('examiner', '', true); }
@@ -214,19 +219,20 @@ export async function reconnect(micDeviceId?: string) {
 export function setMuted(muted: boolean) { running?.voice?.setMuted(muted); call.set({ muted }); }
 export function askForPerson(on: boolean) { if (on) { log('event', 'They pressed “Ask for a person”', 'student'); pause('hand'); recordPause(); } else { resume(); recordResume(); } call.set({ hand: on }); }
 export function typeToExaminer(text: string) { running?.voice?.type(text); }
-export function examinerStop() { running?.voice?.directive('They asked you to stop talking. Stop now and wait for them.'); }
+export function examinerStop() { invalidateScreenWork(); running?.voice?.directive('They asked you to stop talking. Stop now and wait for them.'); }
 /** Tell the voice something it should take into account (not respond to). */
 export function tellVoice(text: string) { running?.voice?.context(text); }
 /** Ask the voice to respond now, guided by an instruction (falls back to an event for voices without it). */
 export function askVoice(text: string) { const v = running?.voice; if (!v) return; if (v.reply) v.reply(text); else v.event(text); }
-/** Stop Ellis mid-sentence and give her an instruction. */
-export function interruptVoice(text: string) { running?.voice?.directive(text); }
+/** Stop the examiner mid-sentence and give it an instruction. */
+export function interruptVoice(text: string) { invalidateScreenWork(); running?.voice?.directive(text); }
 export const runningAttemptId = () => running?.attemptId;
 
 /** End the call. Saves an attempt for exams; returns it. */
 export async function endCall(reason: 'left' | 'finished' | 'restart' | 'teach-done' | 'wrapped-up' = 'left'): Promise<Attempt | undefined> {
   const r = running;
   if (!r) return;
+  invalidateScreenWork();
   running = undefined;
   clearTimeout(r.inkTimer);
   r.unsubscribe?.();

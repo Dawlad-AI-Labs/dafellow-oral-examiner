@@ -82,7 +82,7 @@ function DeckStageInner({ doc, theme, author, cursorLabel, slideClass = '', chil
   const here = marks.filter((m) => m.surface === surface);
   // Which marks sit on a dark part of the slide (the examiner then writes in light ink there).
   const dark = useBackdrop(canvas, here, info.width, rendered);
-  // Ellis's pointer rests on what it is talking about, then fades after a few seconds so it never sits on the text.
+  // The examiner's pointer rests on what it is talking about, then fades after a few seconds so it never sits on the text.
   const [, setTick] = useState(0);
   useEffect(() => { if (!cursor) return; const t = setTimeout(() => setTick((n) => n + 1), CURSOR_MS - (Date.now() - cursor.at) + 50); return () => clearTimeout(t); }, [cursor]);
   const showCursor = cursor && cursor.surface === surface && Date.now() - cursor.at < CURSOR_MS;

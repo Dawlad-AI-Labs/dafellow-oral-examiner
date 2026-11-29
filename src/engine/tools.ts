@@ -1,7 +1,7 @@
 // What the examiner can do on screen, as tools. The model decides WHAT to show; this file decides HOW:
 // it resolves targets against the document's text map, places ink, and logs every act to the ledger
 // (an examiner circle before the student found it counts as help; see note_moment).
-import { addMark, call, callTime, getStageDoc, log, resume } from './call';
+import { addMark, call, callGeneration, invalidateScreenWork, callTime, getStageDoc, log, resume } from './call';
 import { resolveTarget, pageText, asTarget, type Target } from './document';
 import { isProtected } from './penPlan';
 import { revealKeys, takeDueReveals, type Reveal } from './reveals';
@@ -108,15 +108,17 @@ function drawBoard(args: Record<string, unknown>): BoardState {
 /** When the voice last used a screen tool itself (the pen helper keeps out of the way for a while). */
 let voiceActed = 0;
 export const voiceActedAt = () => voiceActed;
+export function resetScreenTools() { voiceActed = 0; reveals.length = 0; }
 const SCREEN = new Set(['show_page', 'show_slide', 'point_at', 'circle', 'highlight', 'underline', 'write_note', 'clear_my_marks', 'clear_my_ink', 'board', 'back_to_page', 'back_to_slides']);
 /** The voice's own tool calls come through here (the pen helper calls runTool directly). */
-export function runVoiceTool(name: string, raw: unknown) { if (SCREEN.has(name)) voiceActed = Date.now(); return runTool(name, raw); }
+export function runVoiceTool(name: string, raw: unknown) { if (SCREEN.has(name)) { invalidateScreenWork(); voiceActed = Date.now(); } return runTool(name, raw); }
 
 /** True while a tool is changing the screen, so a move the examiner made is not taken for the participant's. */
 let acting = 0;
 export const examinerActing = () => acting > 0;
 
 export async function runTool(name: string, raw: unknown): Promise<Record<string, unknown>> {
+  if (revealGeneration !== callGeneration()) { reveals.length = 0; revealGeneration = callGeneration(); }
   acting++;
   try { return await runToolInner(name, raw); } finally { acting--; }
 }
@@ -132,6 +134,7 @@ async function runToolInner(name: string, raw: unknown): Promise<Record<string, 
       const doc = getStageDoc();
       const n = Number(args.page);
       if (!doc || !(n >= 1 && n <= doc.pages.length)) return { status: 'refused', reason: doc ? `The document has ${doc.pages.length} pages.` : 'Nothing is shared on screen.' };
+      if (pageLocked && n !== s.page) return { status: 'refused', reason: 'The participant controls the page.' };
       call.set({ surface: 'deck', page: n });
       log('slide', `Slide ${n}`, examiner, { page: n });
       return { status: 'done', on_screen: pageText(doc, n) };
@@ -164,9 +167,13 @@ async function runToolInner(name: string, raw: unknown): Promise<Record<string, 
       const done: string[] = [];
       const now = Date.now();
       let i = 0;
+      const seen = new Set<string>();
       for (const item of items.slice(0, 5)) {
         const r = onSlide(asTarget(item, args.page));
         if ('error' in r) continue; // skip what is not on the slide; draw the rest
+        const key = JSON.stringify([r.page, r.box]);
+        if (seen.has(key)) continue;
+        seen.add(key);
         const mark = addMark({ author: examiner, kind: 'underline', surface: `deck:${r.page}`, box: r.box, text: r.text, number: numbered ? i + 1 : undefined, revealAt: i === 0 ? undefined : now + 900 * i + 600 });
         if (i > 0) {
           reveals.push({ id: mark.id, keys: revealKeys(i, r.text), deadline: now + 900 * i + 600 });
@@ -210,6 +217,7 @@ async function runToolInner(name: string, raw: unknown): Promise<Record<string, 
     case 'back_to_page':
     case 'back_to_slides': {
       const n = Number(args.page) || s.page || 1;
+      if (pageLocked && n !== s.page) return { status: 'refused', reason: 'The participant controls the page.' };
       call.set({ surface: 'deck', page: n });
       log('slide', `Back to slide ${n}`, examiner, { page: n });
       return { status: 'done' };
@@ -233,7 +241,8 @@ async function runToolInner(name: string, raw: unknown): Promise<Record<string, 
       return { status: 'done', they_wrote: seen };
     }
     case 'end_exam': {
-      log('event', `Ellis ended the exam: ${String(args.summary ?? '')}`, examiner);
+      invalidateScreenWork(); resetScreenTools(); call.set({ status: 'ended' });
+      log('event', `The examiner ended the exam: ${String(args.summary ?? '')}`, examiner);
       window.dispatchEvent(new CustomEvent('examiner:end', { detail: { summary: args.summary } }));
       return { status: 'done' };
     }
@@ -279,10 +288,18 @@ async function runToolInner(name: string, raw: unknown): Promise<Record<string, 
 
 /** Called with each piece of the examiner's speech: reveals pending marks it mentions, and any past their deadline. */
 export function syncReveals(spoken: string) {
+  if (revealGeneration !== callGeneration()) { reveals.length = 0; revealGeneration = callGeneration(); }
+  if (call.get().status !== 'live' || call.get().pausedSince) return;
   for (const id of takeDueReveals(reveals, spoken, Date.now())) {
     call.set((c) => ({ marks: c.marks.map((m: Mark) => (m.id === id ? { ...m, revealAt: undefined, at: callTime() } : m)) }));
   }
 }
+let revealGeneration = callGeneration();
+call.subscribe(() => {
+  const next = callGeneration();
+  if (call.get().status === 'idle') voiceActed = 0;
+  if (next !== revealGeneration) { reveals.length = 0; revealGeneration = next; }
+});
 setInterval(() => { if (reveals.length) syncReveals(''); }, 250);
 
 export { resume };

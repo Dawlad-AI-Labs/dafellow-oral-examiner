@@ -13,6 +13,7 @@ export async function startRealtime(o: VoiceStart): Promise<VoiceSession> {
   audio.autoplay = true;
   const channel = peer.createDataChannel('oai-events');
   let stream: MediaStream | undefined, stopMeter = () => {}, closed = false, closing = false;
+  let interrupted = false;
   let responding = false, calledTools = false, queued: string[] = [];
   let dropTimer: ReturnType<typeof setTimeout> | undefined;
   const send = (v: Record<string, unknown>) => { if (channel.readyState === 'open') channel.send(JSON.stringify(v)); };
@@ -42,15 +43,21 @@ export async function startRealtime(o: VoiceStart): Promise<VoiceSession> {
     const kind = text(ev.type);
     switch (kind) {
       case 'session.created': o.onEvent({ type: 'started' }); break;
-      case 'input_audio_buffer.speech_started': o.onEvent({ type: 'state', state: 'listening' }); break;
+      case 'input_audio_buffer.speech_started':
+        interrupted = true;
+        o.onEvent({ type: 'said', text: '', final: true, replace: true });
+        o.onEvent({ type: 'state', state: 'listening' }); break;
       case 'conversation.item.input_audio_transcription.delta': o.onEvent({ type: 'heard', text: text(ev.delta), final: false }); break;
       case 'conversation.item.input_audio_transcription.completed': o.onEvent({ type: 'heard', text: text(ev.transcript), final: true }); break;
-      case 'response.created': responding = true; calledTools = false; o.onEvent({ type: 'state', state: 'thinking' }); break;
-      case 'response.output_audio_transcript.delta': o.onEvent({ type: 'said', text: text(ev.delta), final: false }); break;
-      case 'response.output_audio_transcript.done': o.onEvent({ type: 'said', text: '', final: true }); break;
+      case 'response.created': interrupted = false; responding = true; calledTools = false; o.onEvent({ type: 'state', state: 'thinking' }); break;
+      case 'response.output_audio_transcript.delta': if (interrupted) break; o.onEvent({ type: 'said', text: text(ev.delta), final: false }); break;
+      case 'response.output_audio_transcript.done': if (interrupted) break; o.onEvent({ type: 'said', text: '', final: true }); break;
       case 'output_audio_buffer.started': o.onEvent({ type: 'state', state: 'speaking' }); break;
       case 'output_audio_buffer.stopped': o.onEvent({ type: 'state', state: 'listening' }); break;
+      case 'output_audio_buffer.cleared':
+        interrupted = true; o.onEvent({ type: 'said', text: '', final: true, replace: true }); break;
       case 'response.function_call_arguments.done': {
+        if (interrupted) break;
         const name = text(ev.name);
         calledTools = true;
         let result: Record<string, unknown>;
@@ -62,6 +69,7 @@ export async function startRealtime(o: VoiceStart): Promise<VoiceSession> {
       case 'response.done': {
         responding = false;
         const status = text(record(ev.response).status);
+        if (status !== 'completed' && !interrupted) { interrupted = true; o.onEvent({ type: 'said', text: '', final: true, replace: true }); }
         if (queued.length) { queued.forEach(system); queued = []; respond(); }
         else if (calledTools && status === 'completed') respond(); // let it carry on speaking after its own tool calls
         break;

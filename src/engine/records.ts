@@ -18,18 +18,18 @@ export type ActivityKind = 'defence' | 'tutorial' | 'practice' | 'reflection' | 
 export type BringKind = 'slides' | 'pdf' | 'document' | 'image' | 'talk';
 
 /** One line in the professor's notes. `at` is ms into the meeting when it was said (the ▷ 02:10 chip).
- * source: professor (their words), examiner (Ellis's own suggestion), default (house style), document (read in a file, `ref` says where).
+ * source: professor (their words), examiner (the examiner's own suggestion), default (house style), document (read in a file, `ref` says where).
  * removedAt: struck through with Undo until the page is left. */
 export type Note = { id: string; text: string; at?: number; source: 'professor' | 'examiner' | 'default' | 'document'; ref?: string; removedAt?: number; meetingId?: string };
 
-/** What students should show. `source` is where it came from (an outline outcome, a handout, Ellis's suggestion, the professor). */
+/** What students should show. `source` is where it came from (an outline outcome, a handout, the examiner's suggestion, the professor). */
 export type Outcome = {
   id: string; label: string; short: string; chosen: boolean; custom?: boolean;
   source?: { kind: 'outline' | 'handout' | 'suggestion' | 'professor'; label: string };
   points?: number;
   /** A tiny picture of where it shows in the sample (the "20%" circle), as text for the thumbnail. */
   sampleRef?: { page: number; text: string };
-  /** The plan's table: how Ellis gets at it, and what counts. */
+  /** The plan's table: how the examiner gets at it, and what counts. */
   how?: string;
   counts?: string;
 };

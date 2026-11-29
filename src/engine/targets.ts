@@ -1,13 +1,12 @@
 // The text map of a document and how a named target becomes a box on a page. Pure: no pdf.js, no DOM, so it can be tested offline.
 import type { Box } from './records.ts';
 
-export type Block = { id: string; page: number; text: string; box: Box; size: number; row: number };
+export type Block = { id: string; page: number; text: string; box: Box; size: number; row: number; charOffsets?: number[] };
 export type PageInfo = { n: number; width: number; height: number; blocks: Block[]; rows: Block[][] };
 /** What the examiner needs from a document: its pages as text blocks with boxes. No pdf.js needed to use it. */
 export type DocData = { id: string; name: string; pages: PageInfo[] };
 
-const norm = (s: string) => s.normalize('NFKC').replace(/[‐-―−]/g, '-').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
-const loose = (s: string) => norm(s).replace(/[^a-z0-9$%.]/g, '');
+const norm = (s: string) => s.normalize('NFKC').replace(/[‐-―−]/g, '-').replace(/([+-])[$£€](?=\d)/g, '$1').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 export const union = (boxes: Box[]): Box => {
   const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
@@ -20,7 +19,7 @@ export type Target = { ref?: string; text?: string; page?: number };
 /** A tool argument (a block id like "9.18" or "9.3+9.4", or the words as printed) as a Target. */
 export const asTarget = (t: unknown, p?: unknown): Target => {
   const s = String(t ?? '').trim();
-  return /^\d+\.\d+([ ,+]+\d+\.\d+)*$/.test(s) ? { ref: s, page: typeof p === 'number' ? p : undefined } : { text: s, page: typeof p === 'number' ? p : undefined };
+  return /^\d+\.\d+([ ,+]+\d+\.\d+)*$/.test(s) ? { ref: s, ...(/^\d+\.\d+$/.test(s) ? { text: s } : {}), page: typeof p === 'number' ? p : undefined } : { text: s, page: typeof p === 'number' ? p : undefined };
 };
 
 export type Resolved = { page: number; box: Box; text: string; refs: string[] } | { error: string };
@@ -28,20 +27,29 @@ export type Resolved = { page: number; box: Box; text: string; refs: string[] } 
 export type ResolveOptions = { onlyPage?: number };
 
 export function resolveTarget(doc: DocData, target: Target, currentPage: number, opts: ResolveOptions = {}): Resolved {
+  if (opts.onlyPage !== undefined && target.page !== undefined && target.page !== opts.onlyPage) return { error: "Target is outside the locked page." };
+  if (opts.onlyPage !== undefined) target = { ...target, page: opts.onlyPage };
+  // Bare decimals are dual-use: prefer a printed quote when no id exists; refuse competing meanings.
+  if (target.ref && target.text === target.ref) {
+    const literal = resolveTarget(doc, { text: target.text, page: target.page }, currentPage, opts);
+    const exists = doc.pages.some(p => p.blocks.some(b => b.id === target.ref));
+    const block: Resolved = exists ? resolveTarget(doc, { ref: target.ref, page: target.page }, currentPage, opts) : { error: 'No such block id.' };
+    if (('error' in literal && /Ambiguous|Repeated/.test(literal.error)) || (!('error' in literal) && !('error' in block))) return { error: 'Ambiguous decimal or block id; use an explicit ref or a longer quote.' };
+    if (!('error' in literal) || !('error' in block)) return !('error' in literal) ? literal : block;
+    return literal;
+  }
   const refs = (target.ref ?? '').split(/[\s,+]+/).filter(Boolean);
   if (refs.length) {
     const found = refs.map((r) => doc.pages.flatMap((p) => p.blocks).find((b) => b.id === r)).filter((b): b is Block => !!b);
-    // Every id must exist and share one page; a partial set is not the target that was named.
-    if (found.length === refs.length && found.every((b) => b.page === found[0].page)) {
-      if (opts.onlyPage && found[0].page !== opts.onlyPage) return { error: `Block ${refs.join('+')} is on page ${found[0].page}; the student moves the pages, so mark only page ${opts.onlyPage}.` };
-      return { page: found[0].page, box: union(found.map((b) => b.box)), text: found.map((b) => b.text).join(' '), refs: found.map((b) => b.id) };
-    }
+    if (found.length === refs.length && found.every((b) => b.page === found[0].page && (target.page === undefined || b.page === target.page))) return { page: found[0].page, box: union(found.map((b) => b.box)), text: found.map((b) => b.text).join(' '), refs: found.map((b) => b.id) };
+    if (refs.length !== 1 || found.length) return { error: 'Every block reference must exist on the same page.' };
+    return resolveTarget(doc, { text: target.ref, page: target.page }, currentPage, opts);
   }
   // A ref that names no block ("9.18" said as a price) is read as the words themselves.
   const quote = (target.text ?? (refs.length ? target.ref : ''))?.trim();
   if (!quote) return { error: 'Name the target by its block id or its exact words.' };
-  const order = opts.onlyPage ? [opts.onlyPage] : [target.page ?? currentPage, ...doc.pages.map((p) => p.n)];
-  for (const n of order.filter((n, i, a) => n >= 1 && n <= doc.pages.length && a.indexOf(n) === i)) {
+  const order = (target.page !== undefined ? [target.page] : [currentPage, ...doc.pages.map((p) => p.n)]).filter((n, i, a) => n >= 1 && n <= doc.pages.length && a.indexOf(n) === i);
+  for (const n of order) {
     const hit = findOnPage(doc.pages[n - 1], quote);
     if (hit) return hit;
   }
@@ -57,47 +65,47 @@ export function onBoundary(t: string, i: number, len: number): boolean {
   if (ALNUM.test(q.at(-1) ?? '') && (ALNUM.test(after) || (/\d/.test(q.at(-1)!) && numberGoesOn(after, t[i + len + 1] ?? '')))) return false;
   return true;
 }
-/** Every start index of q in t that sits on boundaries. */
-function boundedHits(t: string, q: string): number[] {
-  const out: number[] = [];
-  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) if (onBoundary(t, i, q.length)) out.push(i);
-  return out;
-}
-
-function findOnPage(page: PageInfo, quote: string): Resolved | null {
-  const q = norm(quote), ql = loose(quote);
-  if (!ql) return null;
-  // 1. Inside one block: cut out the matching span by character share. Words that appear in two places on the page
-  // are ambiguous: refuse rather than guess (a wrong mark is worse than none), unless exactly one block is those words.
-  let hits = page.blocks.flatMap((b) => boundedHits(norm(b.text), q).map((i) => ({ b, i })));
-  // A block that is exactly these words beats the same words inside a longer line ("Left per bag" vs a sentence).
-  const whole = hits.filter(({ b }) => q.length >= norm(b.text).length - 1);
-  if (hits.length > 1 && whole.length === 1) hits = whole;
-  if (hits.length > 1) return { error: `“${quote}” appears ${hits.length} times on page ${page.n}; name the block id instead.` };
-  if (hits.length === 1) {
-    const { b, i } = hits[0], t = norm(b.text);
-    if (q.length >= t.length - 1) return { page: page.n, box: b.box, text: b.text, refs: [b.id] };
-    const cw = b.box.w / Math.max(t.length, 1);
-    return { page: page.n, box: { x: b.box.x + i * cw, y: b.box.y, w: Math.max(q.length * cw, b.box.h * 0.6), h: b.box.h }, text: b.text.slice(i, i + q.length), refs: [b.id] };
+/** Match complete normalized words/numbers, never fragments. */
+export function exactSpan(text: string, quote: string, from = 0): number {
+  const t = norm(text), q = norm(quote);
+  let at = t.indexOf(q, from);
+  while (q && at >= 0) {
+    const word = (c: string) => /[\p{L}\p{N}]/u.test(c);
+    const end = at + q.length;
+    const digit = (c: string) => /[0-9]/.test(c);
+    const numericLeft = digit(q[0]) && ((/[.,]/.test(t[at - 1] ?? '') && digit(t[at - 2] ?? '')) || /[+-]/.test(t[at - 1] ?? ''));
+    const numericRight = digit(q.at(-1) ?? '') && /[.,]/.test(t[end] ?? '') && digit(t[end + 1] ?? '');
+    if ((!at || !word(Array.from(t.slice(0, at)).at(-1) ?? '')) && (end === t.length || !word(Array.from(t.slice(end))[0] ?? '')) && !numericLeft && !numericRight) return at;
+    at = t.indexOf(q, at + 1);
   }
-  // 2. Across a row (a table line such as "Card fees and support $1.25").
+  return -1;
+}
+function findOnPage(page: PageInfo, quote: string): Resolved | null {
+  const q = norm(quote);
+  if (!q) return null;
+  let hits = page.blocks.filter(b => exactSpan(b.text, quote) >= 0);
+  const whole = hits.filter(b => norm(b.text) === q);
+  if (whole.length === 1) hits = whole;
+  const rows: Block[][] = [];
   for (const row of page.rows) {
-    for (let s = 0; s < row.length; s++) {
-      let acc = '';
-      for (let e = s; e < row.length; e++) {
-        acc += loose(row[e].text);
-        if (acc.includes(ql) && (e > s || loose(row[s].text) === ql)) {
-          const span = row.slice(s, e + 1);
-          return { page: page.n, box: union(span.map((b) => b.box)), text: span.map((b) => b.text).join(' '), refs: span.map((b) => b.id) };
-        }
-        if (acc.length > ql.length * 3) break;
+    for (let start = 0; start < row.length; start++) {
+      for (let end = start + 1; end < row.length; end++) {
+        const span = row.slice(start, end + 1);
+        if (norm(span.map(b => b.text).join(' ')) === q) rows.push(span);
       }
     }
   }
-  // 3. Loose match in one block (punctuation or spacing differs); only when exactly one block matches.
-  const loosely = page.blocks.filter((b) => loose(b.text).includes(ql));
-  if (loosely.length > 1) return { error: `“${quote}” loosely matches ${loosely.length} blocks on page ${page.n}; name the block id instead.` };
-  if (loosely.length === 1) return { page: page.n, box: loosely[0].box, text: loosely[0].text, refs: [loosely[0].id] };
+  if (hits.length + rows.length > 1) return { error: `Ambiguous quote: appears ${hits.length + rows.length} times on page ${page.n}; use a block id.` };
+  if (hits.length) {
+    const b = hits[0], t = norm(b.text), i = exactSpan(t, q);
+    if (exactSpan(t, q, i + 1) >= 0) return { error: 'Repeated quote within block; use the full block id.' };
+    const cw = b.box.w / Math.max(t.length, 1);
+    const offsets = t.length === b.text.length ? b.charOffsets : undefined;
+    const left = offsets?.[i] ?? i * cw, right = offsets?.[i + q.length] ?? (i + q.length) * cw;
+    return { page: page.n, box: { x: b.box.x + left, y: b.box.y, w: right - left, h: b.box.h }, text: t.length === b.text.length ? b.text.slice(i, i + q.length) : t.slice(i, i + q.length), refs: [b.id] };
+  }
+  if (rows.length > 1) return { error: 'Ambiguous row quote; use block ids.' };
+  if (rows.length) { const span = rows[0]; return { page: page.n, box: union(span.map(b => b.box)), text: span.map(b => b.text).join(' '), refs: span.map(b => b.id) }; }
   return null;
 }
 
@@ -119,3 +127,6 @@ export function pageText(doc: DocData, n: number): string {
   return p.rows.map((r) => r.map((b) => b.text).join('   ')).join('\n');
 }
 
+
+/** Signed numeric values for provenance checks and reveal keys; commas group digits. */
+export const numericTokens = (text: string): string[] => (norm(text).match(/(?<![\p{L}\p{N}.,+-])[+-]?\d+(?:[.,]\d+)*(?![\p{L}\p{N}]|[.,]\d)/gu) ?? []).map(n => String(Number(n.replace(/,/g, ''))));

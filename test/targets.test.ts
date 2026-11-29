@@ -37,7 +37,7 @@ test('a figure inside a block is cut out by character share, narrower than the b
 
 test('a row target spans both columns of a table line', async () => {
   const doc = await sampleDoc();
-  const r = resolveTarget(doc, { text: 'Card fees $0.82' }, 4);
+  const r = resolveTarget(doc, { text: 'Card fees -$0.82' }, 4);
   assert.ok(!('error' in r));
   assert.equal(r.refs.length, 2, 'label and value are two blocks');
   const label = resolveTarget(doc, { text: 'Card fees', page: 4 }, 4);
@@ -59,7 +59,7 @@ test('block ids resolve, join with + or spaces, and must share a page', async ()
 test('punctuation and case differences still match (loose match), and unknown text is an error that says so', async () => {
   const doc = await sampleDoc();
   assert.ok(!('error' in resolveTarget(doc, { text: 'WHAT IS LEFT PER BAG', page: 4 }, 4)));
-  assert.ok(!('error' in resolveTarget(doc, { text: 'card fees  $ 0.82' }, 4)));
+  assert.ok(!('error' in resolveTarget(doc, { text: 'card fees -$0.82' }, 4)));
   const miss = resolveTarget(doc, { text: 'monthly recurring revenue' }, 1);
   assert.ok('error' in miss);
   assert.match(miss.error, /not on the slides/);
@@ -70,13 +70,12 @@ test('the current page is searched first, so a repeated phrase lands on the page
   const doc = await sampleDoc();
   const on5 = resolveTarget(doc, { text: 'Left per bag' }, 5);
   const on4 = resolveTarget(doc, { text: 'Left per bag', page: 4 }, 1);
-  assert.ok(!('error' in on5) && !('error' in on4));
-  assert.equal(on5.page, 5);
-  assert.equal(on4.page, 4);
+  assert.ok(!('error' in on5) && on5.page === 5);
+  assert.ok(!('error' in on4) && on4.page === 4);
 });
 
 test('asTarget tells block ids from quotes', () => {
-  assert.deepEqual(asTarget('9.18'), { ref: '9.18', page: undefined });
+  assert.deepEqual(asTarget('9.18'), { ref: '9.18', text: '9.18', page: undefined });
   assert.deepEqual(asTarget('9.3+9.4', 9), { ref: '9.3+9.4', page: 9 });
   assert.deepEqual(asTarget('$5.48', 4), { text: '$5.48', page: 4 });
   assert.deepEqual(asTarget('4.5 percent'), { text: '4.5 percent', page: undefined });
@@ -104,4 +103,15 @@ test('a hand-built document works too (the resolver needs no pdf.js)', () => {
   assert.ok(!('error' in r));
   assert.equal(r.text, '80%');
   assert.ok(r.box.x > 50, 'the figure sits at the end of the line');
+});
+
+
+test('A2 sample glyph advances reduce proportional token-box errors', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const raw = execFileSync(process.execPath, ['tools/measure-boxes.mjs'], { encoding: 'utf8' });
+  const result = JSON.parse(raw.slice(raw.indexOf('{')));
+  assert.equal(result.covered_blocks, 95);
+  assert.equal(result.tokens, 428);
+  assert.ok(result.max_start_error_page_units < 1e-8);
+  assert.ok(result.max_width_error_page_units < 1e-8);
 });
