@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "Aly Solamon",
   "type": "module",
-  "description": "DaFellow Oral Examiner: an open-source reference implementation of real-time, document-grounded AI oral examination and tutoring. Research preview.",
+  "description": "Real-time voice agent that highlights, underlines and circles the words it is talking about on a shared PDF, without voice tool calls: a reference implementation (DaFellow Oral Examiner). Research preview.",
   "engines": {
     "node": ">=22.18"
   },
@@ -41,5 +41,21 @@
     "tailwindcss": "^4.3.4",
     "typescript": "^7.0.2",
     "vite": "^8.3.6"
-  }
+  },
+  "keywords": [
+    "voice-agent",
+    "real-time",
+    "speech-to-speech",
+    "tool-calling",
+    "function-calling",
+    "pdf",
+    "pdf-annotation",
+    "highlight",
+    "openai-realtime",
+    "gpt-live",
+    "phonic",
+    "pdfjs",
+    "oral-exam"
+  ],
+  "homepage": "https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls"
 }

@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the technical report that describes it."
+title: "DaFellow Oral Examiner"
+version: 0.3.0
+date-released: 2026-11-30
+license: MIT
+repository-code: "https://github.com/Dawlad-AI-Labs/dafellow-oral-examiner"
+url: "https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls"
+abstract: "Reference implementation of a real-time voice agent that marks a shared PDF while it speaks. A second, text-only model plans the marks from the voice's streaming transcript; code resolves the words it names to boxes on the page, so no model outputs coordinates."
+keywords:
+  - voice agent
+  - real-time
+  - speech-to-speech
+  - tool calling
+  - PDF annotation
+  - OpenAI Realtime
+  - GPT-Live
+  - Phonic
+authors:
+  - family-names: Solamon
+    given-names: Aly
+    orcid: "https://orcid.org/0009-0000-4893-8506"
+    affiliation: "Dawlad Applied AI Lab"
+preferred-citation:
+  type: report
+  title: "On-Screen Actions Without Voice Tool Calls: A Planner That Follows a Voice Agent's Words"
+  authors:
+    - family-names: Solamon
+      given-names: Aly
+      orcid: "https://orcid.org/0009-0000-4893-8506"
+  institution:
+    name: "Dawlad Applied AI Lab"
+  number: "DL-TR-261127"
+  year: 2026
+  doi: "10.5281/zenodo.24618900"
+  url: "https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls"

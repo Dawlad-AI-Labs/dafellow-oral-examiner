@@ -4,7 +4,9 @@
 
 An open-source reference implementation of real-time, document-grounded AI oral examination and tutoring.
 
-**Status: Research preview.** It shows how to build the engine, and it is not production ready. The engineering write-up (why drawing runs in a separate model, the alternatives, cost and latency) is technical report DL-TR-261127, [On-Screen Actions Without Voice Tool Calls](https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls) (DOI [10.5281/zenodo.24618901](https://doi.org/10.5281/zenodo.24618901)). See also [Limits and known failures](#limits-and-known-failures).
+It also shows how a real-time voice agent (OpenAI Realtime, GPT-Live or Phonic) can highlight, underline and circle the words it is talking about on a shared PDF without the voice model calling a tool: a second, text-only model plans the marks from the voice's streaming transcript, and code turns the words it names into boxes on the page.
+
+**Status: Research preview.** It shows how to build the engine, and it is not production ready. The engineering write-up (why drawing runs in a separate model, the alternatives, cost and latency) is technical report DL-TR-261127, [On-Screen Actions Without Voice Tool Calls](https://www.dawlad.ai/research/reports/on-screen-actions-without-voice-tool-calls) (DOI [10.5281/zenodo.24618900](https://doi.org/10.5281/zenodo.24618900), all versions). See also [Limits and known failures](#limits-and-known-failures).
 
 The banner shows the original prototype with demonstration identities. This extraction ships the synthetic Northwind Roasters deck described below.
 
@@ -14,11 +16,15 @@ The banner shows the original prototype with demonstration identities. This extr
 
 Applied-AI engineers who want to see, in running code, how to build a live voice agent that works on a **specific document** rather than on a chat transcript:
 
-- a speech-to-speech examiner that talks about the student's own PDF and **points at, circles and underlines the exact words or numbers** it is talking about, in sync with its speech;
+- a speech-to-speech examiner that talks about the student's own PDF and **points at, circles and underlines the exact words or numbers** it is talking about, as it speaks;
 - a **shared board** the examiner draws on, and the student's own **ink** on the slides and the board, read back by a vision model only when needed;
 - a **timestamped ledger** of everything said, shown and drawn, kept apart from the model's memory;
 - an **evidence-linked evaluation** (per outcome: independent, partial or not shown, with moments and quotes) that a person approves. Nothing counts until they do;
 - **testing tools**: a synthetic student that answers by voice, scripted fake-microphone runs, and an offline probe for the document engine.
+
+## When to use the pen director
+
+Use it when your voice provider streams the text of what it says, marks are frequent but optional, and your pages have a text layer. Skip it when your voice model already calls optional screen tools mid-conversation, when you need marks timed to the audio word by word (the marks follow the text stream), or when your pages are scans with no text layer. What happens to a mark still pending when speech moves on is in section 4.4 of the report, and every rule has an offline test (`npm test`).
 
 ## What is in it
 
