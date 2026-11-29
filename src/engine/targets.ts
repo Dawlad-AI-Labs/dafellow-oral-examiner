@@ -80,6 +80,54 @@ export function exactSpan(text: string, quote: string, from = 0): number {
   }
   return -1;
 }
+/** Separator-only fallback. Retain source indices so a relaxed quote cuts out just its words.
+ * Numeric signs and punctuation remain significant; only letter-to-letter dashes are separators. */
+export function relaxedPageMatch(page: PageInfo, quote: string): Resolved | null {
+  const compact = (text: string) => {
+    const positions: number[] = [];
+    let value = '';
+    for (let i = 0; i < text.length; i++) {
+      if (/\s/.test(text[i])) continue;
+      if (text[i] === '-' && /\p{L}$/u.test(text.slice(0, i).trimEnd()) && /^\p{L}/u.test(text.slice(i + 1).trimStart())) continue;
+      positions.push(i); value += text[i];
+    }
+    return { value, positions };
+  };
+  const q = compact(norm(quote)).value;
+  if (!q) return null;
+  const hits: Resolved[] = [];
+  const seen = new Set<string>();
+  const sources = [...page.blocks.map(b => [b]), ...page.rows.filter(row => row.length > 1)];
+  for (const blocks of sources) {
+    const texts = blocks.map(b => norm(b.text));
+    const t = texts.join(' '), { value, positions } = compact(t);
+    for (let at = value.indexOf(q); at >= 0; at = value.indexOf(q, at + 1)) {
+      const start = positions[at], end = positions[at + q.length - 1] + 1;
+      const matched = t.slice(start, end);
+      if (exactSpan(t, matched, start) !== start) continue;
+      // Currency whitespace must not let an unsigned quote drop a preceding numeric sign.
+      if (/^[$£€]?\d/.test(q) && /[+-]\s*[$£€]?\s*$/.test(t.slice(0, start))) continue;
+      let offset = 0;
+      const pieces: { b: Block; start: number; end: number; box: Box; text: string }[] = [];
+      blocks.forEach((b, index) => {
+        const text = texts[index], leftIndex = Math.max(0, start - offset), rightIndex = Math.min(text.length, end - offset);
+        offset += text.length + 1;
+        if (rightIndex <= leftIndex) return;
+        const offsets = text.length === b.text.length ? b.charOffsets : undefined;
+        const cw = b.box.w / Math.max(text.length, 1);
+        const left = offsets?.[leftIndex] ?? leftIndex * cw, right = offsets?.[rightIndex] ?? rightIndex * cw;
+        pieces.push({ b, start: leftIndex, end: rightIndex, box: { x: b.box.x + left, y: b.box.y, w: right - left, h: b.box.h }, text: (text.length === b.text.length ? b.text : text).slice(leftIndex, rightIndex) });
+      });
+      const key = pieces.map(p => `${p.b.id}:${p.start}:${p.end}`).join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      hits.push({ page: page.n, box: union(pieces.map(p => p.box)), text: pieces.map(p => p.text).join(' '), refs: pieces.map(p => p.b.id) });
+    }
+  }
+  if (hits.length > 1) return { error: `Ambiguous separator-only quote on page ${page.n}; use a block id.` };
+  return hits[0] ?? null;
+}
+
 function findOnPage(page: PageInfo, quote: string): Resolved | null {
   const q = norm(quote);
   if (!q) return null;
@@ -106,7 +154,7 @@ function findOnPage(page: PageInfo, quote: string): Resolved | null {
   }
   if (rows.length > 1) return { error: 'Ambiguous row quote; use block ids.' };
   if (rows.length) { const span = rows[0]; return { page: page.n, box: union(span.map(b => b.box)), text: span.map(b => b.text).join(' '), refs: span.map(b => b.id) }; }
-  return null;
+  return relaxedPageMatch(page, quote);
 }
 
 /** The compact map the examiner reads: every page, every block with its id, row by row. */

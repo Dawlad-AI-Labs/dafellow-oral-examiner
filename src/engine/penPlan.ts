@@ -140,14 +140,16 @@ export function normalizePlan(raw: unknown, pageCount: number): PenPlan {
   return { slide, action: targets.length ? (action === 'underline' && targets.length === 1 ? 'circle' : action) : 'none', targets, note, question: q ? { index: q.index, status: q.status } : null, board: (r.board as PenPlan['board']) ?? null };
 }
 
-/** Never mark again what is already marked on this slide: keep only targets with no examiner mark within 8 units. */
-export function freshTargets(doc: DocData, marks: Mark[], targets: string[], page: number): string[] {
-  const mine = marks.filter((m) => m.author === 'examiner' && m.surface === `deck:${page}` && m.box);
-  const boxes = mine.map(m => m.box!);
+/** Keep only resolvable targets with no examiner mark within 8 units on their resolved page.
+ * currentPage is a search preference; namedPage is an explicit slide restriction. */
+export function freshTargets(doc: DocData, marks: Mark[], targets: string[], currentPage: number, namedPage?: number): string[] {
+  const boxes = marks.filter(m => m.author === 'examiner' && m.box).map(m => ({ surface: m.surface, box: m.box! }));
   return targets.filter(t => {
-    const r = resolveTarget(doc, asTarget(t, page), page);
-    if ('error' in r || boxes.some(b => Math.abs(b.x-r.box.x)<8 && Math.abs(b.y-r.box.y)<8)) return false;
-    boxes.push(r.box); return true;
+    const r = resolveTarget(doc, asTarget(t, namedPage), currentPage);
+    if ('error' in r) return false;
+    const surface = `deck:${r.page}`;
+    if (boxes.some(b => b.surface === surface && Math.abs(b.box.x-r.box.x)<8 && Math.abs(b.box.y-r.box.y)<8)) return false;
+    boxes.push({ surface, box: r.box }); return true;
   });
 }
 

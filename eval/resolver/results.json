@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-29T17:58:50.749Z",
+ "generated": "2026-11-29T18:05:03.846Z",
  "targets": 110,
  "withAnswer": 97,
  "methods": {
   "resolver": {
-   "on the words": 85,
+   "on the words": 94,
    "too big": 0,
    "wrong place": 0,
-   "refused": 12,
+   "refused": 3,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -31,55 +31,64 @@
    "of absent": 13
   },
   "without boundaries": {
-   "on the words": 85,
+   "on the words": 94,
    "too big": 0,
    "wrong place": 0,
-   "refused": 12,
+   "refused": 3,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without ambiguity check": {
-   "on the words": 85,
+   "on the words": 94,
    "too big": 0,
    "wrong place": 1,
-   "refused": 11,
+   "refused": 2,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without cut-out": {
-   "on the words": 67,
-   "too big": 18,
+   "on the words": 73,
+   "too big": 21,
    "wrong place": 0,
-   "refused": 12,
+   "refused": 3,
+   "of present": 97,
+   "false marks": 0,
+   "of absent": 13
+  },
+  "without separator fallback": {
+   "on the words": 91,
+   "too big": 0,
+   "wrong place": 0,
+   "refused": 6,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without rows": {
-   "on the words": 77,
+   "on the words": 86,
    "too big": 0,
    "wrong place": 0,
-   "refused": 20,
+   "refused": 11,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without current page first": {
-   "on the words": 85,
+   "on the words": 87,
    "too big": 0,
-   "wrong place": 0,
-   "refused": 12,
+   "wrong place": 7,
+   "refused": 3,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
   },
   "without normalising text": {
-   "on the words": 82,
+   "on the words": 88,
    "too big": 0,
    "wrong place": 0,
-   "refused": 15,
+   "refused": 9,
    "of present": 97,
    "false marks": 0,
    "of absent": 13
@@ -108,12 +117,12 @@
     "n": 8
    },
    "on another page": {
-    "refused": 6,
+    "on the words": 6,
     "n": 6
    },
    "copied differently": {
-    "on the words": 9,
-    "refused": 4,
+    "on the words": 12,
+    "refused": 1,
     "n": 13
    },
    "not in the document": {
@@ -521,8 +530,8 @@
    "doc": "harbourline-slides",
    "say": "$1.40",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "$1.40",
    "plain match": "on the words"
   },
   {
@@ -530,8 +539,8 @@
    "doc": "harbourline-slides",
    "say": "$96.00",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "$96.00",
    "plain match": "on the words"
   },
   {
@@ -539,8 +548,8 @@
    "doc": "harbourline-slides",
    "say": "14,200 members",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "14,200 members",
    "plain match": "on the words"
   },
   {
@@ -548,8 +557,8 @@
    "doc": "harbourline-slides",
    "say": "Break-even at 18,500 members",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
    "plain match": "on the words"
   },
   {
@@ -584,8 +593,8 @@
    "doc": "harbourline-slides",
    "say": "Break even at 18,500 members",
    "kind": "copied differently",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "Break-even at 18,500 members",
    "plain match": "refused"
   },
   {
@@ -593,8 +602,8 @@
    "doc": "harbourline-slides",
    "say": "$ 0.41",
    "kind": "copied differently",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "$0.41",
    "plain match": "refused"
   },
   {
@@ -620,8 +629,8 @@
    "doc": "harbourline-slides",
    "say": "13 % sales tax",
    "kind": "copied differently",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "13% sales tax",
    "plain match": "refused"
   },
   {
@@ -631,6 +640,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“$5.48” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -640,6 +650,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Day pass” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -649,6 +660,7 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“$0.14” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -658,6 +670,7 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Break-even at 18,000 members” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -667,6 +680,7 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“$1.41” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -676,6 +690,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Option D” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -892,6 +907,7 @@
    "kind": "runs onto the next line",
    "resolver": "refused",
    "marked": null,
+   "reason": "“the reading load in week 6 was simply too heavy” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused"
   },
   {
@@ -899,8 +915,8 @@
    "doc": "reading-groups-report",
    "say": "212 students",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "212 students",
    "plain match": "too big"
   },
   {
@@ -908,8 +924,8 @@
    "doc": "reading-groups-report",
    "say": "71% of the starting groups",
    "kind": "on another page",
-   "resolver": "refused",
-   "marked": null,
+   "resolver": "on the words",
+   "marked": "71% of the starting groups",
    "plain match": "too big"
   },
   {
@@ -928,6 +944,7 @@
    "kind": "copied differently",
    "resolver": "refused",
    "marked": null,
+   "reason": "“\"muddiest point\"” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused"
   },
   {
@@ -964,6 +981,7 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Median quiz scores rose from 61% to 72%” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -973,6 +991,7 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“the reading load in week 7” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -982,6 +1001,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“84%” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -991,6 +1011,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Section 4” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -1126,6 +1147,7 @@
    "kind": "same value twice on the page",
    "resolver": "refused",
    "marked": null,
+   "reason": "Ambiguous decimal or block id; use an explicit ref or a longer quote.",
    "plain match": "wrong place"
   },
   {
@@ -1171,6 +1193,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“Week 25” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -1180,6 +1203,7 @@
    "kind": "not in the document",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“$1.29” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   },
   {
@@ -1189,19 +1213,20 @@
    "kind": "near miss",
    "resolver": "refused (right)",
    "marked": null,
+   "reason": "“4,093” is not on the slides. Use the words exactly as the slide shows them.",
    "plain match": "refused (right)"
   }
  ],
  "timing": {
   "resolveMicroseconds": {
-   "median": 14.8,
-   "p95": 108.3
+   "median": 18.4,
+   "p95": 136
   },
   "mapMilliseconds": {
-   "harbourline-slides": 18.4,
-   "harbourline-scan": 4,
-   "reading-groups-report": 31.4,
-   "weekly-sheet": 9.9
+   "harbourline-slides": 17.6,
+   "harbourline-scan": 2.6,
+   "reading-groups-report": 24.7,
+   "weekly-sheet": 8.5
   },
   "node": "v24.18.1",
   "platform": "darwin arm64"

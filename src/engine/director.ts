@@ -101,7 +101,7 @@ async function act(p: PenPlan, spoken: string, execute: typeof runTool): Promise
   // Never mark the answer to the question being asked: what the question protects, or (with no list) the figures fallback.
   let withheld: string[] = [];
   if (doc) {
-    const lines = p.targets.map((t) => { const r = resolveTarget(doc, asTarget(t, page), page); return { target: t, text: 'error' in r ? t : r.text }; });
+    const lines = p.targets.map((t) => { const r = resolveTarget(doc, asTarget(t, p.slide ?? undefined), page); return { target: t, text: 'error' in r ? t : r.text }; });
     const current = p.question?.status === 'current' ? call.get().questions[p.question.index - 1] : call.get().questions.find((q) => q.status === 'current');
     withheld = answerTargets(p, spoken, lines, current);
     p.targets = p.targets.filter((t) => !withheld.includes(t));
@@ -109,14 +109,15 @@ async function act(p: PenPlan, spoken: string, execute: typeof runTool): Promise
   }
   // Never mark again what is already marked on this slide.
   if (doc && p.action !== 'point') {
-    const fresh = freshTargets(doc, call.get().marks, p.targets, page);
-    if (!fresh.length) { await execute('point_at', { target: p.targets[0], page }); return withheld; }
+    const fresh = freshTargets(doc, call.get().marks, p.targets, page, p.slide ?? undefined);
+    if (!fresh.length) { await execute('point_at', { target: p.targets[0], ...(p.slide == null ? {} : { page: p.slide }) }); return withheld; }
     p.targets = fresh;
     if (p.action === 'underline' && fresh.length === 1) p.action = 'circle';
   }
-  if (p.action === 'circle') await execute('circle', { target: p.targets[0], page, ...(p.note ? { note: p.note } : {}) });
-  else if (p.action === 'underline') await execute('underline', { items: p.targets, numbered: p.targets.length > 1, page });
-  else if (p.action === 'point') await execute('point_at', { target: p.targets[0], page });
+  const targetPage = p.slide == null ? {} : { page: p.slide };
+  if (p.action === 'circle') await execute('circle', { target: p.targets[0], ...targetPage, ...(p.note ? { note: p.note } : {}) });
+  else if (p.action === 'underline') await execute('underline', { items: p.targets, numbered: p.targets.length > 1, ...targetPage });
+  else if (p.action === 'point') await execute('point_at', { target: p.targets[0], ...targetPage });
   return withheld;
 }
 

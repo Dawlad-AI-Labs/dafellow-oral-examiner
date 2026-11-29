@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { mapPdf } from '../src/engine/pdfmap.ts';
-import { resolveTarget, union, onBoundary, exactSpan } from '../src/engine/targets.ts';
+import { resolveTarget, union, onBoundary, exactSpan, asTarget, relaxedPageMatch } from '../src/engine/targets.ts';
 
 const dir = new URL('../eval/resolver/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -95,7 +95,7 @@ function variant(doc, target, currentPage, o) {
   };
   const q = norm(target.text ?? '');
   if (!q) return { error: 'empty' };
-  const order = target.page !== undefined ? [target.page] : o.pageFirst ? [currentPage, ...doc.pages.map(p => p.n)] : doc.pages.map(p => p.n);
+  const order = o.pageFirst ? [currentPage, ...doc.pages.map(p => p.n)] : doc.pages.map(p => p.n);
   for (const n of [...new Set(order)]) {
     const page = doc.pages[n - 1]; if (!page) continue;
     let hits = page.blocks.filter(b => span(norm(b.text), q) >= 0);
@@ -116,6 +116,14 @@ function variant(doc, target, currentPage, o) {
       return { page: n, box: { x: b.box.x + left, y: b.box.y, w: right - left, h: b.box.h }, refs: [b.id] };
     }
     if (rows.length) { const parts = rows[0]; return { page: n, box: union(parts.map(b => b.box)), refs: parts.map(b => b.id) }; }
+    // The separator fallback is shared with the app; exact-search ablations above remain independent.
+    if (o.loose && o.normalise) {
+      const relaxed = relaxedPageMatch(o.rows ? page : { ...page, rows: [] }, target.text);
+      if (relaxed) {
+        if (!o.cutout && !('error' in relaxed)) return { ...relaxed, box: union(page.blocks.filter(b => relaxed.refs.includes(b.id)).map(b => b.box)) };
+        return relaxed;
+      }
+    }
   }
   return { error: 'not found' };
 }
@@ -126,12 +134,14 @@ function plainMatch(doc, target) {
 }
 
 const METHODS = {
-  resolver: (doc, t) => resolveTarget(doc, t, t.page),
+  // onPage is the page currently on screen, a search preference, not a named slide restriction.
+  resolver: (doc, t) => resolveTarget(doc, asTarget(t.text), t.page),
   'plain match': (doc, t) => plainMatch(doc, t),
   'resolver as in v0.1.0': (doc, t) => legacyVariant(doc, t, t.page, V010),
   'without boundaries': (doc, t) => variant(doc, t, t.page, { ...ALL, boundaries: false }),
   'without ambiguity check': (doc, t) => variant(doc, t, t.page, { ...ALL, ambiguity: false }),
   'without cut-out': (doc, t) => variant(doc, t, t.page, { ...ALL, cutout: false }),
+  'without separator fallback': (doc, t) => variant(doc, t, t.page, { ...ALL, loose: false }),
   'without rows': (doc, t) => variant(doc, t, t.page, { ...ALL, rows: false }),
   'without current page first': (doc, t) => variant(doc, t, t.page, { ...ALL, pageFirst: false }),
   'without normalising text': (doc, t) => variant(doc, t, t.page, { ...ALL, normalise: false }),
@@ -140,8 +150,8 @@ const METHODS = {
 // ---------- fidelity check ----------
 let drift = 0;
 for (const t of targets) {
-  const doc = docs[t.doc], q = { text: t.say, page: t.onPage };
-  const a = resolveTarget(doc, q, t.onPage), b = variant(doc, q, t.onPage, ALL);
+  const doc = docs[t.doc], q = { text: t.say };
+  const a = resolveTarget(doc, asTarget(t.say), t.onPage), b = variant(doc, q, t.onPage, ALL);
   const same = ('error' in a && 'error' in b) || (!('error' in a) && !('error' in b) && a.page === b.page && a.refs.join() === b.refs.join() && ['x', 'y', 'w', 'h'].every((k) => Math.abs(a.box[k] - b.box[k]) < 1e-9));
   if (!same) { drift++; console.error('ablation copy differs from resolveTarget on', t.id, t.say); }
 }
@@ -180,19 +190,22 @@ for (const [name, fn] of Object.entries(METHODS)) {
       let e = results.perTarget.find((p) => p.id === x.t.id);
       if (!e) results.perTarget.push((e = { id: x.t.id, doc: x.t.doc, say: x.t.say, kind: x.t.kind }));
       e[name] = x.s;
-      if (name === 'resolver') e.marked = 'error' in x.r ? null : x.r.text;
+      if (name === 'resolver') {
+        e.marked = 'error' in x.r ? null : x.r.text;
+        if ('error' in x.r) e.reason = x.r.error;
+      }
     }
   }
 }
-const scanRows = scanTargets.map((t) => score(t, resolveTarget(docs[t.doc], { text: t.say, page: t.onPage }, t.onPage)));
+const scanRows = scanTargets.map((t) => score(t, resolveTarget(docs[t.doc], asTarget(t.say), t.onPage)));
 results.scan = { n: scanRows.length, refused: scanRows.filter((s) => s === 'refused').length, blocks: docs['harbourline-scan'].pages.reduce((n, p) => n + p.blocks.length, 0) };
 
 // ---------- timing (this machine, informal) ----------
 const per = [];
 for (const t of textTargets) {
-  const doc = docs[t.doc], q = { text: t.say, page: t.onPage };
+  const doc = docs[t.doc];
   const t0 = performance.now();
-  for (let i = 0; i < 200; i++) resolveTarget(doc, q, t.onPage);
+  for (let i = 0; i < 200; i++) resolveTarget(doc, asTarget(t.say), t.onPage);
   per.push(((performance.now() - t0) / 200) * 1000);
 }
 per.sort((a, b) => a - b);
